@@ -210,6 +210,7 @@ export interface Database {
           from_status: JobStatus | null;
           to_status: JobStatus;
           changed_by: string | null;
+          actor_role: UserRole | null;
           note: string | null;
           created_at: string;
         };
@@ -219,6 +220,7 @@ export interface Database {
           from_status?: JobStatus | null;
           to_status: JobStatus;
           changed_by?: string | null;
+          actor_role?: UserRole | null;
           note?: string | null;
           created_at?: string;
         };
@@ -313,6 +315,14 @@ export interface Database {
       worker_job_distance: {
         Args: { p_job_id: string; p_worker_id: string };
         Returns: number | null;
+      };
+      admin_force_cancel_job: {
+        Args: { p_job_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_stats: {
+        Args: Record<string, never>;
+        Returns: Json;
       };
       list_jobs: {
         Args: {
