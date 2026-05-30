@@ -2,10 +2,15 @@ packages:
   - "apps/*"
   - "packages/*"
 
-allowBuilds:
-  esbuild: set this to true or false
-  sharp: set this to true or false
+# Pin supabase-js to a version compatible with @supabase/ssr@0.5.2.
+# Newer 2.106+ introduced a new generic type system that breaks ssr 0.5.2 typings.
+overrides:
+  "@supabase/supabase-js": "2.47.10"
 
 onlyBuiltDependencies:
   - esbuild
   - sharp
+
+allowBuilds:
+  esbuild: set this to true or false
+  sharp: set this to true or false
