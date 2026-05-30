@@ -399,6 +399,10 @@ export interface Database {
         Args: { p_job_id: string };
         Returns: JobStatus;
       };
+      seed_set_worker_location: {
+        Args: { p_user_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
+      };
     };
     Enums: {
       user_role: UserRole;
