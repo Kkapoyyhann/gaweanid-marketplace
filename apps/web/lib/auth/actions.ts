@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 
 import {
   EmailLoginSchema,
@@ -8,18 +9,40 @@ import {
   PhoneLoginSchema,
   OtpVerifySchema,
 } from '@gaweanid/types';
+import type { UserRole } from '@gaweanid/db';
 
+import { dashboardPathForRole } from './role-redirect';
 import { getSupabaseServerClient } from './server';
+import { requireEnv, SUPABASE_URL_ENV } from '@/lib/env';
 
 export interface ActionResult {
   ok: boolean;
   error?: string;
 }
 
-/**
- * Email + password signup. The handle_new_user() trigger (T5) creates the
- * matching profiles row; role + full_name are passed via user metadata.
- */
+export interface AuthResult extends ActionResult {
+  redirectTo?: string;
+}
+
+async function resolveRoleRedirect(): Promise<string> {
+  const supabase = await getSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return '/dashboard';
+
+  const { data } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+  return dashboardPathForRole((data as { role?: UserRole } | null)?.role);
+}
+
+export async function getPostAuthRedirect(): Promise<string> {
+  return resolveRoleRedirect();
+}
+
 export async function signUpWithEmail(input: unknown): Promise<ActionResult> {
   const parsed = RegisterSchema.safeParse(input);
   if (!parsed.success) {
@@ -45,8 +68,7 @@ export async function signUpWithEmail(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
-/** Email + password login. */
-export async function signInWithEmail(input: unknown): Promise<ActionResult> {
+export async function signInWithEmail(input: unknown): Promise<AuthResult> {
   const parsed = EmailLoginSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.errors[0]?.message ?? 'Data tidak valid' };
@@ -61,10 +83,9 @@ export async function signInWithEmail(input: unknown): Promise<ActionResult> {
   if (error) {
     return { ok: false, error: 'Email atau kata sandi salah' };
   }
-  return { ok: true };
+  return { ok: true, redirectTo: await resolveRoleRedirect() };
 }
 
-/** Request a phone OTP (signup or login). */
 export async function requestPhoneOtp(input: unknown): Promise<ActionResult> {
   const parsed = PhoneLoginSchema.safeParse(input);
   if (!parsed.success) {
@@ -80,8 +101,7 @@ export async function requestPhoneOtp(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
-/** Verify a phone OTP code and establish a session. */
-export async function verifyPhoneOtp(input: unknown): Promise<ActionResult> {
+export async function verifyPhoneOtp(input: unknown): Promise<AuthResult> {
   const parsed = OtpVerifySchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.errors[0]?.message ?? 'Kode tidak valid' };
@@ -97,10 +117,31 @@ export async function verifyPhoneOtp(input: unknown): Promise<ActionResult> {
   if (error) {
     return { ok: false, error: 'Kode OTP salah atau kedaluwarsa' };
   }
+  return { ok: true, redirectTo: await resolveRoleRedirect() };
+}
+
+const PasswordResetSchema = z.object({
+  email: z.string().email('Email tidak valid'),
+});
+
+export async function requestPasswordReset(input: unknown): Promise<ActionResult> {
+  const parsed = PasswordResetSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Email tidak valid' };
+  }
+
+  const supabase = await getSupabaseServerClient();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? requireEnv(SUPABASE_URL_ENV);
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${siteUrl.replace(/\/$/, '')}/auth/callback?next=/dashboard`,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
   return { ok: true };
 }
 
-/** Sign out and return to the landing page. */
 export async function signOut(): Promise<void> {
   const supabase = await getSupabaseServerClient();
   await supabase.auth.signOut();

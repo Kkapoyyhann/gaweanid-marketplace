@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@gaweanid/ui';
 
-import { signUpWithEmail } from '@/lib/auth/actions';
+import { signInWithEmail, signUpWithEmail } from '@/lib/auth/actions';
 
 type Role = 'CLIENT' | 'WORKER';
 
@@ -19,7 +19,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,15 +32,23 @@ export default function RegisterPage() {
       password,
       role,
     });
-    setPending(false);
-    if (result.ok) {
-      setDone(true);
-    } else {
+    if (!result.ok) {
+      setPending(false);
       setError(result.error ?? 'Gagal mendaftar');
+      return;
+    }
+
+    const loginResult = await signInWithEmail({ email, password });
+    setPending(false);
+    if (loginResult.ok) {
+      router.push(loginResult.redirectTo ?? (role === 'WORKER' ? '/worker' : '/dashboard'));
+      router.refresh();
+    } else {
+      setNeedsConfirmation(true);
     }
   }
 
-  if (done) {
+  if (needsConfirmation) {
     return (
       <Card>
         <CardHeader>
@@ -64,31 +72,55 @@ export default function RegisterPage() {
         <CardTitle>Daftar GaweanID</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant={role === 'CLIENT' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setRole('CLIENT')}
-          >
-            Saya Klien
-          </Button>
-          <Button
-            type="button"
-            variant={role === 'WORKER' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setRole('WORKER')}
-          >
-            Saya Pekerja
-          </Button>
-        </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm text-muted-foreground">
+            Saya ingin mendaftar sebagai:
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { value: 'CLIENT', title: 'Klien', desc: 'Saya butuh jasa pekerja' },
+                { value: 'WORKER', title: 'Pekerja', desc: 'Saya menawarkan jasa' },
+              ] as const
+            ).map((opt) => {
+              const checked = role === opt.value;
+              return (
+                <label
+                  key={opt.value}
+                  className={[
+                    'cursor-pointer rounded-lg border p-4 text-left transition-colors',
+                    checked
+                      ? 'border-primary bg-primary-50'
+                      : 'border-border hover:bg-muted',
+                  ].join(' ')}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={opt.value}
+                    checked={checked}
+                    onChange={() => setRole(opt.value)}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-semibold">{opt.title}</span>
+                  <span className="block text-xs text-muted-foreground">{opt.desc}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <Input
             placeholder="Nama lengkap"
             aria-label="Nama lengkap"
+            autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
@@ -97,6 +129,7 @@ export default function RegisterPage() {
             type="email"
             placeholder="Email"
             aria-label="Email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -105,6 +138,7 @@ export default function RegisterPage() {
             type="tel"
             placeholder="Nomor HP (opsional)"
             aria-label="Nomor HP"
+            autoComplete="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
@@ -112,6 +146,8 @@ export default function RegisterPage() {
             type="password"
             placeholder="Kata sandi (min. 8 karakter)"
             aria-label="Kata sandi"
+            autoComplete="new-password"
+            minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
