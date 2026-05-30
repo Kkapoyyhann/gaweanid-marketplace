@@ -203,6 +203,28 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['worker_categories']['Insert']>;
         Relationships: [];
       };
+      job_status_log: {
+        Row: {
+          id: string;
+          job_id: string;
+          from_status: JobStatus | null;
+          to_status: JobStatus;
+          changed_by: string | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          from_status?: JobStatus | null;
+          to_status: JobStatus;
+          changed_by?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['job_status_log']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -368,6 +390,14 @@ export interface Database {
           rating_count: number;
           categories: Json;
         }[];
+      };
+      change_job_status: {
+        Args: { p_job_id: string; p_to: JobStatus; p_note?: string | null };
+        Returns: JobStatus;
+      };
+      confirm_job_completion: {
+        Args: { p_job_id: string };
+        Returns: JobStatus;
       };
     };
     Enums: {
