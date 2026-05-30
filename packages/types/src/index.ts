@@ -1,0 +1,11 @@
+/**
+ * @gaweanid/types — shared Zod schemas + DTOs (canonical home).
+ */
+export * from './common';
+export * from './auth';
+export * from './user';
+export * from './category';
+export * from './job';
+export * from './matching';
+export * from './review';
+export * from './job-transitions';
