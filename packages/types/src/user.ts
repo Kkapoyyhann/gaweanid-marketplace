@@ -32,3 +32,14 @@ export const AvailabilityToggleSchema = z.object({
   is_available: z.boolean(),
 });
 export type AvailabilityToggle = z.infer<typeof AvailabilityToggleSchema>;
+
+/** Update worker-specific fields (T14, PUT /api/workers/me). All optional. */
+export const WorkerUpdateSchema = z.object({
+  bio: z.string().max(1000).optional(),
+  skills: z.array(z.string().min(1)).max(20).optional(),
+  category_ids: z.array(z.string().uuid()).min(1).optional(),
+  service_radius_km: z.number().int().min(1).max(100).optional(),
+  hourly_rate: z.number().int().min(0).optional(),
+  location: LatLngSchema.optional(),
+});
+export type WorkerUpdate = z.infer<typeof WorkerUpdateSchema>;
