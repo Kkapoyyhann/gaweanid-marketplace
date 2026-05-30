@@ -26,6 +26,10 @@ export type Urgency = 'low' | 'normal' | 'urgent';
 
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
 
+export type ConversationStatus = 'active' | 'archived' | 'closed';
+
+export type MessageType = 'text' | 'system' | 'image';
+
 export interface Database {
   public: {
     Tables: {
@@ -225,6 +229,50 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['job_status_log']['Insert']>;
         Relationships: [];
       };
+      conversations: {
+        Row: {
+          id: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          status: ConversationStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          status?: ConversationStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['conversations']['Insert']>;
+        Relationships: [];
+      };
+      messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_id: string | null;
+          content: string;
+          message_type: MessageType;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          sender_id?: string | null;
+          content: string;
+          message_type?: MessageType;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['messages']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -398,6 +446,18 @@ export interface Database {
       confirm_job_completion: {
         Args: { p_job_id: string };
         Returns: JobStatus;
+      };
+      get_or_create_conversation: {
+        Args: { p_job_id: string };
+        Returns: Database['public']['Tables']['conversations']['Row'];
+      };
+      mark_conversation_read: {
+        Args: { p_conversation_id: string; p_up_to?: string };
+        Returns: number;
+      };
+      is_conversation_participant: {
+        Args: { p_conversation_id: string };
+        Returns: boolean;
       };
     };
     Enums: {
