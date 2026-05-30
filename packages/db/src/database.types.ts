@@ -214,6 +214,7 @@ export interface Database {
           from_status: JobStatus | null;
           to_status: JobStatus;
           changed_by: string | null;
+          actor_role: UserRole | null;
           note: string | null;
           created_at: string;
         };
@@ -223,6 +224,7 @@ export interface Database {
           from_status?: JobStatus | null;
           to_status: JobStatus;
           changed_by?: string | null;
+          actor_role?: UserRole | null;
           note?: string | null;
           created_at?: string;
         };
@@ -362,6 +364,14 @@ export interface Database {
         Args: { p_job_id: string; p_worker_id: string };
         Returns: number | null;
       };
+      admin_force_cancel_job: {
+        Args: { p_job_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      admin_stats: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
       list_jobs: {
         Args: {
           p_category?: string | null;
@@ -458,6 +468,9 @@ export interface Database {
       is_conversation_participant: {
         Args: { p_conversation_id: string };
         Returns: boolean;
+      seed_set_worker_location: {
+        Args: { p_user_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
       };
     };
     Enums: {
