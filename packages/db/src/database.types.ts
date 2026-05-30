@@ -204,7 +204,34 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      jobs_with_coords: {
+        Row: {
+          id: string;
+          client_id: string;
+          category_id: string | null;
+          title: string;
+          description: string;
+          address_text: string | null;
+          budget_min: number | null;
+          budget_max: number | null;
+          urgency: Urgency;
+          scheduled_date: string | null;
+          status: JobStatus;
+          assigned_worker_id: string | null;
+          created_at: string;
+          updated_at: string;
+          lat: number;
+          lng: number;
+          category_name: string | null;
+          category_slug: string | null;
+          category_icon: string | null;
+          client_name: string | null;
+          client_avatar_url: string | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       find_nearby_workers: {
         Args: {
@@ -222,6 +249,68 @@ export interface Database {
           hourly_rate: number | null;
           rating_avg: number;
           distance_m: number;
+        }[];
+      };
+      create_job: {
+        Args: {
+          p_title: string;
+          p_description: string;
+          p_category_id: string;
+          p_lng: number;
+          p_lat: number;
+          p_address_text?: string | null;
+          p_budget_min?: number | null;
+          p_budget_max?: number | null;
+          p_urgency?: string;
+          p_scheduled_date?: string | null;
+        };
+        Returns: string;
+      };
+      update_job_location: {
+        Args: { p_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
+      };
+      accept_application: {
+        Args: { p_job_id: string; p_application_id: string };
+        Returns: undefined;
+      };
+      list_jobs: {
+        Args: {
+          p_category?: string | null;
+          p_status?: JobStatus | null;
+          p_urgency?: string | null;
+          p_search?: string | null;
+          p_sort?: string;
+          p_near_lng?: number | null;
+          p_near_lat?: number | null;
+          p_cursor_created_at?: string | null;
+          p_cursor_id?: string | null;
+          p_cursor_budget?: number | null;
+          p_limit?: number;
+        };
+        Returns: {
+          id: string;
+          client_id: string;
+          category_id: string | null;
+          title: string;
+          description: string;
+          address_text: string | null;
+          budget_min: number | null;
+          budget_max: number | null;
+          urgency: Urgency;
+          scheduled_date: string | null;
+          status: JobStatus;
+          assigned_worker_id: string | null;
+          created_at: string;
+          updated_at: string;
+          lat: number;
+          lng: number;
+          category_name: string | null;
+          category_slug: string | null;
+          category_icon: string | null;
+          client_name: string | null;
+          client_avatar_url: string | null;
+          distance_m: number | null;
         }[];
       };
       is_admin: {
