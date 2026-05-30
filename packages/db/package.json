@@ -1,6 +1,6 @@
 {
   "name": "@gaweanid/db",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -12,27 +12,21 @@
     "./types": "./src/database.types.ts"
   },
   "scripts": {
-    "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit",
-    "build": "tsc -p tsconfig.json",
-    "db:reset": "supabase db reset",
     "db:start": "supabase start",
-    "db:stop": "supabase stop",
-    "db:diff": "supabase db diff -f",
-    "db:gen-types": "supabase gen types typescript --local > src/database.types.ts"
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > src/database.types.ts",
+    "db:seed": "tsx seed/index.ts"
   },
   "dependencies": {
-    "@gaweanid/types": "workspace:*",
-    "@supabase/ssr": "^0.5.1",
-    "@supabase/supabase-js": "^2.45.4"
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.47.10"
   },
   "devDependencies": {
     "@gaweanid/config": "workspace:*",
-    "@typescript-eslint/eslint-plugin": "^8.7.0",
-    "@typescript-eslint/parser": "^8.7.0",
-    "eslint": "^8.57.1",
-    "eslint-config-prettier": "^9.1.0",
-    "supabase": "^1.200.3",
-    "typescript": "^5.5.4"
+    "@types/node": "^22.10.2",
+    "supabase": "^2.2.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
   }
 }

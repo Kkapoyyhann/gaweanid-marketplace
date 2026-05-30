@@ -1,27 +1,27 @@
 import { z } from 'zod';
-import { UuidSchema } from './common';
-
-export const CategorySlugSchema = z
-  .string()
-  .min(2)
-  .max(64)
-  .regex(/^[a-z0-9-]+$/u, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung');
 
 export const CategoryInputSchema = z.object({
-  name: z.string().min(2).max(80),
-  slug: CategorySlugSchema,
-  icon: z.string().min(1).max(40),
-  description: z.string().max(280).optional(),
+  name: z.string().min(2).max(60),
+  slug: z
+    .string()
+    .min(2)
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan tanda hubung'),
+  icon: z.string().max(40).optional(),
+  description: z.string().max(300).optional(),
   is_active: z.boolean().default(true),
 });
 export type CategoryInput = z.infer<typeof CategoryInputSchema>;
 
-export const CategoryResponseSchema = z.object({
-  id: UuidSchema,
-  name: z.string(),
-  slug: CategorySlugSchema,
-  icon: z.string(),
-  description: z.string().nullable(),
-  is_active: z.boolean(),
-});
-export type CategoryResponse = z.infer<typeof CategoryResponseSchema>;
+export const CategoryUpdateSchema = CategoryInputSchema.partial();
+export type CategoryUpdate = z.infer<typeof CategoryUpdateSchema>;
+
+export interface CategoryResponse {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  description: string | null;
+  is_active: boolean;
+  job_count?: number;
+}

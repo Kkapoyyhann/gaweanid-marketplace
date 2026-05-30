@@ -1,17 +1,16 @@
--- =============================================================================
--- GaweanID — seed data (Phase 0/1)
--- File: supabase/seed.sql
--- Source: planning/tasks/T5 + T16
--- 8 Indonesian service categories — names align with planning/00-overview.md.
--- =============================================================================
+-- ============================================================================
+-- GaweanID — Seed data
+-- 8 initial service categories with Indonesian names + Lucide icon names.
+-- Applied automatically by `supabase db reset`.
+-- ============================================================================
 
-insert into public.categories (name, slug, icon, description, is_active) values
-  ('AC & Pendingin', 'ac-pendingin', 'snowflake', 'Servis dan perbaikan AC, kulkas, pendingin udara.', true),
-  ('Pipa & Ledeng', 'pipa-ledeng', 'wrench', 'Saluran air, kebocoran, pemasangan pipa.', true),
-  ('Listrik', 'listrik', 'zap', 'Instalasi dan perbaikan kelistrikan rumah.', true),
-  ('Kebersihan', 'kebersihan', 'sparkles', 'Bersih-bersih rumah, kantor, pasca renovasi.', true),
-  ('Tukang Bangunan', 'tukang-bangunan', 'hammer', 'Pertukangan, renovasi, dan perbaikan struktur.', true),
-  ('Cat & Finishing', 'cat-finishing', 'paintbrush', 'Cat dinding, plafon, dan finishing interior.', true),
-  ('Taman & Landscape', 'taman-landscape', 'leaf', 'Perawatan taman, potong rumput, landscaping.', true),
-  ('Pindahan', 'pindahan', 'truck', 'Jasa pindahan rumah, kantor, dan packing.', true)
-on conflict (slug) do nothing;
+INSERT INTO categories (name, slug, icon, description) VALUES
+  ('Servis AC',        'servis-ac',        'snowflake',  'Perbaikan & perawatan AC dan pendingin ruangan'),
+  ('Pipa & Ledeng',    'pipa-ledeng',      'wrench',      'Instalasi & perbaikan pipa, keran, dan saluran air'),
+  ('Listrik',          'listrik',          'zap',         'Instalasi & perbaikan kelistrikan rumah dan gedung'),
+  ('Kebersihan',       'kebersihan',       'sparkles',    'Jasa pembersihan rumah, kantor, dan area komersial'),
+  ('Tukang Bangunan',  'tukang-bangunan',  'hammer',      'Pembangunan & renovasi konstruksi'),
+  ('Cat & Finishing',  'cat-finishing',    'paintbrush',  'Pengecatan dinding dan finishing interior/eksterior'),
+  ('Taman & Landscape','taman-landscape',  'leaf',        'Perawatan taman dan penataan lanskap'),
+  ('Pindahan',         'pindahan',         'truck',       'Jasa angkut dan pindahan barang')
+ON CONFLICT (slug) DO NOTHING;

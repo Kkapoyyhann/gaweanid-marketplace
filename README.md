@@ -1,102 +1,60 @@
 # GaweanID
 
-> Marketplace jasa informal Indonesia. Menghubungkan pekerja informal (tukang, teknisi, cleaner)
-> dengan klien rumah tangga maupun bisnis (B2B).
+Marketplace jasa informal Indonesia — menghubungkan pekerja informal (tukang, teknisi, cleaner) dengan klien B2C dan B2B.
 
-## Status
+Monorepo: **Turborepo + pnpm** · Next.js · Supabase (Auth, DB, Realtime, Storage) · PostGIS · Tailwind / Shadcn-style UI · Vercel.
 
-🚧 **Phase 0 — Fondasi** sudah selesai (T1–T8). Phase 1 (core marketplace) belum dimulai.
-
-| Fase | Status | Deliverable |
-|------|--------|-------------|
-| **Phase 0** | ✅ Selesai | Monorepo, DB schema, design prompts, dokumentasi |
-| **Phase 1** | ⏳ Belum dimulai | Auth, job posting, geo-matching, review, admin |
-| **Phase 2** | 🔒 Menunggu Phase 1 | Chat, payment, verifikasi, dispute |
-| **Phase 3** | 🔒 Menunggu Phase 2 | B2B, attendance, scheduling, payroll |
-
-## Struktur Repo
+## Struktur
 
 ```
-gaweanid/
-├── apps/
-│   ├── web/                # Next.js public app (port 3000)
-│   └── admin/              # Next.js admin panel (port 3001)
-├── packages/
-│   ├── ui/                 # Shared component library + Tailwind preset
-│   ├── db/                 # Supabase client, types, migrations, seed
-│   ├── types/              # Shared Zod schemas + DTOs
-│   └── config/             # Shared TS / ESLint / Tailwind configs
-├── docs/
-│   ├── architecture/       # Mermaid diagrams (T2)
-│   ├── guides/             # Team workflow, GitHub Desktop guide (T3, T4)
-│   └── design/             # Google Stitch prompts (T6)
-├── planning/               # Plan kerja tim (split dari .docx)
-└── turbo.json, pnpm-workspace.yaml, ...
+apps/
+  web/        Aplikasi utama (Next.js App Router) — port 3000
+  admin/      Panel admin (Next.js App Router) — port 3001
+packages/
+  ui/         Pustaka komponen bersama (tema GaweanID)
+  db/         Skema Supabase + migrasi + client bertipe
+  types/      Skema Zod + DTO bersama (@gaweanid/types)
+  config/     Konfigurasi bersama (TypeScript, ESLint, Tailwind, tema)
+planning/     Dokumen perencanaan tim
 ```
 
 ## Prasyarat
 
-- **Node.js 20+**
-- **pnpm 10+** (kita TIDAK pakai npm/yarn)
-- **Supabase CLI** — untuk database lokal
-- **Docker Desktop** — diperlukan oleh Supabase CLI
+- Node.js 20+ (diuji pada Node 24)
+- pnpm 11+
+- Supabase CLI (untuk database lokal: `supabase start`)
 
-## Getting Started
+## Mulai
 
 ```bash
-# Clone & install
-git clone <repo-url>
-cd gaweanid
 pnpm install
 
-# Copy env example dan isi nilainya
-cp .env.example .env.local
-# Untuk masing-masing app:
-cp apps/web/.env.example apps/web/.env.local
-cp apps/admin/.env.example apps/admin/.env.local
-
-# Jalankan Supabase lokal (T5)
-pnpm --filter @gaweanid/db db:start
-
-# Jalankan apps/web di localhost:3000
+# Jalankan aplikasi web (port 3000)
 pnpm dev --filter=@gaweanid/web
 
-# Atau jalankan semua apps paralel
-pnpm dev
+# Jalankan panel admin (port 3001)
+pnpm dev --filter=@gaweanid/admin
 ```
 
-Kunjungi:
-- Web app: http://localhost:3000
-- Admin app: http://localhost:3001
-- Supabase Studio: http://localhost:54323
+Salin `.env.example` ke `.env.local` di `apps/web` dan `apps/admin`, lalu isi
+kredensial Supabase. Jangan pernah commit secret asli.
 
-## Scripts Top-Level
+## Database (packages/db)
 
-| Script | Fungsi |
-|--------|--------|
-| `pnpm build` | Build semua paket |
-| `pnpm dev` | Run semua dev servers paralel |
-| `pnpm lint` | Lint semua paket |
-| `pnpm type-check` | Type-check semua paket |
-| `pnpm format` | Prettier format semua file |
-| `pnpm clean` | Hapus build artifacts + node_modules |
+```bash
+pnpm --filter @gaweanid/db db:start    # supabase start
+pnpm --filter @gaweanid/db db:reset    # terapkan migrasi + seed
+pnpm --filter @gaweanid/db db:types    # generate ulang database.types.ts
+```
 
-## Tech Stack
+## Skrip
 
-- **Frontend**: Next.js 14 (App Router), React 18, Tailwind CSS, Shadcn/UI patterns
-- **Backend**: Next.js Route Handlers, Supabase (Postgres + PostGIS + Auth + Realtime + Storage)
-- **Type-safety**: TypeScript end-to-end, Zod for runtime validation
-- **Monorepo**: Turborepo + pnpm workspaces
-- **Deployment**: Vercel (auto-deploy on merge to `main`)
+| Perintah | Fungsi |
+| :--- | :--- |
+| `pnpm build` | Build seluruh workspace (Turborepo) |
+| `pnpm dev` | Mode dev seluruh app |
+| `pnpm lint` | Lint seluruh paket |
+| `pnpm type-check` | Pengecekan tipe TypeScript |
+| `pnpm format` | Format dengan Prettier |
 
-## Dokumentasi
-
-- [Plan tim lengkap](planning/README.md)
-- [Architecture diagrams](docs/architecture/diagrams.md)
-- [GitHub Desktop guide](docs/guides/github-desktop-guide.md)
-- [Team workflow](docs/guides/team-workflow.md)
-- [Stitch design prompts](docs/design/stitch-prompts.md)
-
-## License
-
-Proprietary. © 2026 GaweanID.
+Lihat `planning/` untuk panduan tim, dependency matrix, dan detail per-tugas.

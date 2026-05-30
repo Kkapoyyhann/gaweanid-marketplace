@@ -1,36 +1,26 @@
 {
   "name": "@gaweanid/config",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./index.js",
   "files": [
     "tsconfig.base.json",
-    "tsconfig.next.json",
-    "tsconfig.lib.json",
-    "eslint-base.cjs",
-    "eslint-next.cjs",
-    "tailwind.preset.ts",
-    "index.js"
+    "tsconfig.nextjs.json",
+    "tsconfig.react-library.json",
+    "eslint-preset.js",
+    "tailwind.config.ts",
+    "theme.ts"
   ],
   "exports": {
-    "./tsconfig.base": "./tsconfig.base.json",
-    "./tsconfig.next": "./tsconfig.next.json",
-    "./tsconfig.lib": "./tsconfig.lib.json",
-    "./eslint-base": "./eslint-base.cjs",
-    "./eslint-next": "./eslint-next.cjs",
-    "./tailwind-preset": "./tailwind.preset.ts"
+    "./tailwind": "./tailwind.config.ts",
+    "./theme": "./theme.ts",
+    "./eslint": "./eslint-preset.js",
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.nextjs.json": "./tsconfig.nextjs.json",
+    "./tsconfig.react-library.json": "./tsconfig.react-library.json"
   },
-  "scripts": {
-    "lint": "echo \"@gaweanid/config has no lint step\"",
-    "type-check": "echo \"@gaweanid/config has no type-check step\""
-  },
-  "peerDependencies": {
-    "tailwindcss": "^3.4.0"
-  },
-  "peerDependenciesMeta": {
-    "tailwindcss": {
-      "optional": true
-    }
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
   }
 }

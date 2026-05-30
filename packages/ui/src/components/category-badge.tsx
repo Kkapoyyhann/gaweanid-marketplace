@@ -1,15 +1,16 @@
 import * as React from 'react';
+
 import { Badge } from './badge';
 
 export interface CategoryBadgeProps {
+  /** Category display name, passed via props (no hard-coded text). */
   category: string;
-  icon?: React.ReactNode;
+  className?: string;
 }
 
-export function CategoryBadge({ category, icon }: CategoryBadgeProps): React.ReactElement {
+export function CategoryBadge({ category, className }: CategoryBadgeProps) {
   return (
-    <Badge variant="primary" className="text-xs">
-      {icon ? <span className="shrink-0">{icon}</span> : null}
+    <Badge variant="secondary" className={className} data-testid="category-badge">
       {category}
     </Badge>
   );

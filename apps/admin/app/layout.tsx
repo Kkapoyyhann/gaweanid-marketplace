@@ -1,19 +1,16 @@
 import type { Metadata } from 'next';
+
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'GaweanID Admin',
-  description: 'Admin panel internal GaweanID.',
+  description: 'Panel admin GaweanID — kelola pengguna, pekerjaan, dan kategori.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}): React.ReactElement {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" suppressHydrationWarning>
-      <body className="min-h-screen bg-background font-sans text-foreground">{children}</body>
+    <html lang="id">
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,33 +1,37 @@
 import * as React from 'react';
+
 import { Badge, type BadgeProps } from './badge';
 
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Dibuka',
-  matching: 'Mencocokkan',
-  assigned: 'Ditugaskan',
-  in_progress: 'Berlangsung',
-  completed: 'Selesai',
-  reviewed: 'Diulas',
-  cancelled: 'Dibatalkan',
-};
+export type JobStatusValue =
+  | 'open'
+  | 'matching'
+  | 'assigned'
+  | 'in_progress'
+  | 'completed'
+  | 'reviewed'
+  | 'cancelled';
 
-const STATUS_VARIANT: Record<string, BadgeProps['variant']> = {
-  open: 'primary',
-  matching: 'accent',
-  assigned: 'primary',
-  in_progress: 'accent',
-  completed: 'success',
-  reviewed: 'success',
-  cancelled: 'destructive',
+/** Indonesian labels + color variant per job status. */
+const STATUS_CONFIG: Record<JobStatusValue, { label: string; variant: BadgeProps['variant'] }> = {
+  open: { label: 'Dibuka', variant: 'default' },
+  matching: { label: 'Mencocokkan', variant: 'accent' },
+  assigned: { label: 'Ditugaskan', variant: 'secondary' },
+  in_progress: { label: 'Berlangsung', variant: 'warning' },
+  completed: { label: 'Selesai', variant: 'success' },
+  reviewed: { label: 'Diulas', variant: 'default' },
+  cancelled: { label: 'Dibatalkan', variant: 'destructive' },
 };
 
 export interface StatusBadgeProps {
-  status: string;
-  label?: string;
+  status: JobStatusValue;
+  className?: string;
 }
 
-export function StatusBadge({ status, label }: StatusBadgeProps): React.ReactElement {
-  const variant = STATUS_VARIANT[status] ?? 'default';
-  const text = label ?? STATUS_LABEL[status] ?? status;
-  return <Badge variant={variant}>{text}</Badge>;
+export function StatusBadge({ status, className }: StatusBadgeProps) {
+  const config = STATUS_CONFIG[status];
+  return (
+    <Badge variant={config.variant} className={className} data-testid="status-badge">
+      {config.label}
+    </Badge>
+  );
 }

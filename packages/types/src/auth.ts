@@ -1,34 +1,44 @@
 import { z } from 'zod';
-import { IndonesianPhoneSchema, UserRoleSchema } from './user';
 
-export const EmailSchema = z.string().email('Email tidak valid');
+import { UserRoleSchema } from './user';
 
-export const PasswordSchema = z
+const passwordSchema = z
   .string()
-  .min(8, 'Sandi minimal 8 karakter')
-  .max(128, 'Sandi terlalu panjang');
+  .min(8, 'Kata sandi minimal 8 karakter')
+  .max(72, 'Kata sandi maksimal 72 karakter');
 
-export const LoginInputSchema = z.discriminatedUnion('method', [
-  z.object({ method: z.literal('email'), email: EmailSchema, password: PasswordSchema }),
-  z.object({ method: z.literal('phone'), phone: IndonesianPhoneSchema }),
-]);
-export type LoginInput = z.infer<typeof LoginInputSchema>;
+const phoneSchema = z
+  .string()
+  .regex(/^(\+62|62|0)[0-9]{8,13}$/, 'Nomor telepon tidak valid');
 
-export const VerifyOtpInputSchema = z.object({
-  phone: IndonesianPhoneSchema,
-  token: z.string().length(6, 'Kode OTP harus 6 digit'),
+export const EmailLoginSchema = z.object({
+  email: z.string().email('Email tidak valid'),
+  password: passwordSchema,
 });
-export type VerifyOtpInput = z.infer<typeof VerifyOtpInputSchema>;
+export type EmailLogin = z.infer<typeof EmailLoginSchema>;
 
-export const RegisterInputSchema = z.object({
-  email: EmailSchema,
-  password: PasswordSchema,
-  full_name: z.string().min(2).max(120),
-  phone: IndonesianPhoneSchema.optional(),
-  role: UserRoleSchema.exclude(['ADMIN']),
+export const PhoneLoginSchema = z.object({
+  phone: phoneSchema,
 });
-export type RegisterInput = z.infer<typeof RegisterInputSchema>;
+export type PhoneLogin = z.infer<typeof PhoneLoginSchema>;
 
-export type AuthResponse =
-  | { ok: true; user_id: string; role: 'CLIENT' | 'WORKER' | 'ADMIN' }
-  | { ok: false; error: string };
+export const OtpVerifySchema = z.object({
+  phone: phoneSchema,
+  token: z.string().length(6, 'Kode OTP terdiri dari 6 digit'),
+});
+export type OtpVerify = z.infer<typeof OtpVerifySchema>;
+
+export const RegisterSchema = z.object({
+  full_name: z.string().min(2, 'Nama minimal 2 karakter').max(100),
+  email: z.string().email('Email tidak valid'),
+  phone: phoneSchema.optional(),
+  password: passwordSchema,
+  role: UserRoleSchema.exclude(['ADMIN']).default('CLIENT'),
+});
+export type Register = z.infer<typeof RegisterSchema>;
+
+export interface AuthResponse {
+  user_id: string;
+  email: string | null;
+  role: z.infer<typeof UserRoleSchema>;
+}

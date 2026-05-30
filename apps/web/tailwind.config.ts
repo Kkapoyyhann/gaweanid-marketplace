@@ -1,8 +1,8 @@
 import type { Config } from 'tailwindcss';
-import preset from '@gaweanid/ui/tailwind-preset';
+import preset from '@gaweanid/config/tailwind';
 
 const config: Config = {
-  presets: [preset as Config],
+  presets: [preset],
   content: [
     './app/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',

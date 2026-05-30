@@ -1,22 +1,21 @@
 import * as React from 'react';
 import { MapPin } from 'lucide-react';
+
 import { Badge } from './badge';
 
 export interface DistanceBadgeProps {
   /** Distance in kilometers. */
   km: number;
+  className?: string;
 }
 
-function formatKm(km: number): string {
-  if (km < 1) return `${Math.round(km * 1000)} m`;
-  return `${km.toFixed(1).replace('.', ',')} km`;
-}
-
-export function DistanceBadge({ km }: DistanceBadgeProps): React.ReactElement {
+/** "2,3 km dari Anda" badge. */
+export function DistanceBadge({ km, className }: DistanceBadgeProps) {
+  const formatted = km.toLocaleString('id-ID', { maximumFractionDigits: 1 });
   return (
-    <Badge variant="outline" className="gap-1">
-      <MapPin size={12} aria-hidden />
-      {formatKm(km)} dari Anda
+    <Badge variant="outline" className={className} data-testid="distance-badge">
+      <MapPin className="mr-1 h-3 w-3" aria-hidden="true" />
+      {formatted} km dari Anda
     </Badge>
   );
 }

@@ -1,14 +1,15 @@
 /**
- * Hand-written types that mirror the Phase 1 schema in
- * `supabase/migrations/20260301000000_init_phase1_schema.sql`.
+ * Database types for the GaweanID Phase 1 schema.
  *
- * After T5's Supabase project is provisioned, this file should be regenerated with:
- *   pnpm --filter @gaweanid/db db:gen-types
+ * In normal operation these are GENERATED via:
+ *   pnpm --filter @gaweanid/db db:types
+ * (which runs `supabase gen types typescript --local`).
  *
- * Until then, this file is the source of truth so TypeScript compiles end-to-end.
+ * This hand-maintained version mirrors the migrations so the monorepo
+ * type-checks before a local Supabase instance is available.
  */
 
-export type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type UserRole = 'CLIENT' | 'WORKER' | 'ADMIN';
 
@@ -21,7 +22,7 @@ export type JobStatus =
   | 'reviewed'
   | 'cancelled';
 
-export type JobUrgency = 'low' | 'normal' | 'urgent';
+export type Urgency = 'low' | 'normal' | 'urgent';
 
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
 
@@ -35,15 +36,21 @@ export interface Database {
           full_name: string;
           phone: string | null;
           avatar_url: string | null;
+          address: string | null;
+          is_active: boolean;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id: string;
           role?: UserRole;
-          full_name: string;
+          full_name?: string;
           phone?: string | null;
           avatar_url?: string | null;
+          address?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['profiles']['Insert']>;
         Relationships: [];
@@ -53,7 +60,7 @@ export interface Database {
           id: string;
           user_id: string;
           bio: string | null;
-          skills: string[];
+          skills: string[] | null;
           service_radius_km: number;
           hourly_rate: number | null;
           is_available: boolean;
@@ -66,11 +73,14 @@ export interface Database {
           id?: string;
           user_id: string;
           bio?: string | null;
-          skills?: string[];
+          skills?: string[] | null;
           service_radius_km?: number;
           hourly_rate?: number | null;
           is_available?: boolean;
           location?: unknown | null;
+          rating_avg?: number;
+          rating_count?: number;
+          created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['worker_profiles']['Insert']>;
         Relationships: [];
@@ -92,6 +102,7 @@ export interface Database {
           icon?: string | null;
           description?: string | null;
           is_active?: boolean;
+          created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['categories']['Insert']>;
         Relationships: [];
@@ -100,14 +111,14 @@ export interface Database {
         Row: {
           id: string;
           client_id: string;
-          category_id: string;
+          category_id: string | null;
           title: string;
           description: string;
           location: unknown;
           address_text: string | null;
           budget_min: number | null;
           budget_max: number | null;
-          urgency: JobUrgency;
+          urgency: Urgency;
           scheduled_date: string | null;
           status: JobStatus;
           assigned_worker_id: string | null;
@@ -117,17 +128,19 @@ export interface Database {
         Insert: {
           id?: string;
           client_id: string;
-          category_id: string;
+          category_id?: string | null;
           title: string;
           description: string;
           location: unknown;
           address_text?: string | null;
           budget_min?: number | null;
           budget_max?: number | null;
-          urgency?: JobUrgency;
+          urgency?: Urgency;
           scheduled_date?: string | null;
           status?: JobStatus;
           assigned_worker_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['jobs']['Insert']>;
         Relationships: [];
@@ -140,6 +153,7 @@ export interface Database {
           message: string | null;
           proposed_rate: number | null;
           status: ApplicationStatus;
+          distance_m: number | null;
           created_at: string;
         };
         Insert: {
@@ -149,6 +163,8 @@ export interface Database {
           message?: string | null;
           proposed_rate?: number | null;
           status?: ApplicationStatus;
+          distance_m?: number | null;
+          created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['job_applications']['Insert']>;
         Relationships: [];
@@ -170,6 +186,7 @@ export interface Database {
           reviewee_id: string;
           rating: number;
           comment?: string | null;
+          created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['reviews']['Insert']>;
         Relationships: [];
@@ -189,13 +206,27 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
-      is_admin: {
-        Args: { uid?: string };
-        Returns: boolean;
+      find_nearby_workers: {
+        Args: {
+          p_lng: number;
+          p_lat: number;
+          p_category: string;
+          p_radius_m?: number;
+          p_limit?: number;
+        };
+        Returns: {
+          worker_profile_id: string;
+          user_id: string;
+          full_name: string;
+          avatar_url: string | null;
+          hourly_rate: number | null;
+          rating_avg: number;
+          distance_m: number;
+        }[];
       };
-      recalculate_worker_rating: {
-        Args: { target_user_id: string };
-        Returns: void;
+      is_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
       };
     };
     Enums: {
@@ -205,12 +236,3 @@ export interface Database {
     CompositeTypes: Record<string, never>;
   };
 }
-
-// Convenience aliases used across the codebase ------------------------------
-export type Profile = Database['public']['Tables']['profiles']['Row'];
-export type ProfileInsert = Database['public']['Tables']['profiles']['Insert'];
-export type WorkerProfileRow = Database['public']['Tables']['worker_profiles']['Row'];
-export type Category = Database['public']['Tables']['categories']['Row'];
-export type JobRow = Database['public']['Tables']['jobs']['Row'];
-export type JobApplicationRow = Database['public']['Tables']['job_applications']['Row'];
-export type ReviewRow = Database['public']['Tables']['reviews']['Row'];

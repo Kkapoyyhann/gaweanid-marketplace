@@ -1,29 +1,34 @@
 import { z } from 'zod';
 
-/**
- * Indonesia bounding box — used to validate that any lat/lng we accept is plausibly inside the
- * country. Approximate bounds: 6° N to 11° S, 95° E to 141° E (BPS / national geodetic refs).
- */
-export const INDONESIA_BOUNDS = {
-  latMin: -11,
-  latMax: 6,
-  lngMin: 95,
-  lngMax: 141,
-} as const;
-
+/** Geographic coordinate (WGS84). Indonesia bounds enforced. */
 export const LatLngSchema = z.object({
-  lat: z.number().min(INDONESIA_BOUNDS.latMin).max(INDONESIA_BOUNDS.latMax),
-  lng: z.number().min(INDONESIA_BOUNDS.lngMin).max(INDONESIA_BOUNDS.lngMax),
+  lat: z.number().min(-11).max(6), // Indonesia approx latitude range
+  lng: z.number().min(95).max(141), // Indonesia approx longitude range
 });
 export type LatLng = z.infer<typeof LatLngSchema>;
 
-export const UuidSchema = z.string().uuid();
-export type Uuid = z.infer<typeof UuidSchema>;
-
-export const PaginationSchema = z.object({
+/** Cursor-based pagination query (keyset). */
+export const CursorPaginationSchema = z.object({
   cursor: z.string().optional(),
-  limit: z.number().int().min(1).max(50).default(10),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
-export type Pagination = z.infer<typeof PaginationSchema>;
+export type CursorPagination = z.infer<typeof CursorPaginationSchema>;
 
-export type Result<T, E = string> = { ok: true; data: T } | { ok: false; error: E };
+/** Offset pagination (admin list endpoints). */
+export const OffsetPaginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type OffsetPagination = z.infer<typeof OffsetPaginationSchema>;
+
+export interface PaginatedMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginatedMeta;
+}

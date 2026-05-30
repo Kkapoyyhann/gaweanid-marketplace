@@ -1,13 +1,10 @@
 {
-  "extends": "@gaweanid/config/tsconfig.base",
+  "extends": "@gaweanid/config/tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src",
-    "noEmit": false,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true
+    "lib": ["ES2022", "DOM"],
+    "noEmit": true,
+    "baseUrl": "."
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "seed/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

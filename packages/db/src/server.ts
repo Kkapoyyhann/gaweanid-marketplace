@@ -1,47 +1,71 @@
 /**
- * Server-side Supabase client helpers.
+ * Server-side Supabase clients (T7).
  *
- * These helpers are framework-agnostic: callers pass in a cookies adapter that
- * exposes `get`, `set`, and `remove`. In a Next.js App Router route this maps
- * directly to `cookies()` from `next/headers`. The full integration code lives
- * inside `apps/web/lib/supabase` (T9) — this file only provides the primitives.
+ *  - createServerSupabaseClient(cookieStore): request-scoped, cookie-based.
+ *    Pass Next.js `cookies()` from a Server Component / Route Handler.
+ *  - createServiceRoleClient(): bypasses RLS. Server-only (seeding, admin
+ *    jobs). NEVER import this into client code.
  */
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 
 import type { Database } from './database.types';
-import {
-  getSupabaseAnonKey,
-  getSupabaseServiceRoleKey,
-  getSupabaseUrl,
-} from './env';
 
-export interface CookieAdapter {
-  get(name: string): string | undefined;
-  set(name: string, value: string, options: CookieOptions): void;
-  remove(name: string, options: CookieOptions): void;
-}
-
-export type GaweanIdServerClient = ReturnType<typeof createServerClient<Database>>;
-export type GaweanIdServiceRoleClient = ReturnType<typeof createClient<Database>>;
-
-export function createSupabaseServerClient(cookies: CookieAdapter): GaweanIdServerClient {
-  return createServerClient<Database>(getSupabaseUrl(), getSupabaseAnonKey(), {
-    cookies: {
-      get: (name: string) => cookies.get(name),
-      set: (name: string, value: string, options: CookieOptions) =>
-        cookies.set(name, value, options),
-      remove: (name: string, options: CookieOptions) => cookies.remove(name, options),
-    },
-  });
+function getEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+  return value;
 }
 
 /**
- * Service-role client. Bypasses RLS — only ever use server-side, never expose to
- * the browser. Use sparingly: webhooks, background jobs, seed scripts, admin RPCs.
+ * Minimal cookie adapter shape — matches the object returned by Next.js
+ * `cookies()` closely enough without importing next here.
  */
-export function createSupabaseServiceRoleClient(): GaweanIdServiceRoleClient {
-  return createClient<Database>(getSupabaseUrl(), getSupabaseServiceRoleKey(), {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
+export interface CookieMethods {
+  getAll: () => { name: string; value: string }[];
+  setAll: (cookies: { name: string; value: string; options?: Record<string, unknown> }[]) => void;
 }
+
+export function createServerSupabaseClient(cookies: CookieMethods) {
+  return createServerClient<Database>(
+    getEnv('NEXT_PUBLIC_SUPABASE_URL'),
+    getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+    {
+      cookies: {
+        getAll: () => cookies.getAll(),
+        setAll: (cookiesToSet: {
+          name: string;
+          value: string;
+          options?: Record<string, unknown>;
+        }[]) => {
+          try {
+            cookies.setAll(cookiesToSet);
+          } catch {
+            // Called from a Server Component without a mutable cookie store.
+            // Safe to ignore when middleware refreshes the session.
+          }
+        },
+      },
+    }
+  );
+}
+
+/**
+ * Service-role client — bypasses RLS. Server-only.
+ */
+export function createServiceRoleClient() {
+  return createClient<Database>(
+    getEnv('NEXT_PUBLIC_SUPABASE_URL'),
+    getEnv('SUPABASE_SERVICE_ROLE_KEY'),
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }
+  );
+}
+
+export type SupabaseServerClient = ReturnType<typeof createServerSupabaseClient>;

@@ -1,47 +1,42 @@
 import * as React from 'react';
 import { Star, StarHalf } from 'lucide-react';
-import { cn } from '../lib/cn';
+
+import { cn } from '../lib/utils';
 
 export interface RatingStarsProps {
-  /** Rating value between 0 and 5. Half-stars supported. */
+  /** Rating value 0-5, supports halves (e.g. 4.5). */
   rating: number;
-  /** Visual size in pixels. Defaults to 16. */
+  /** Pixel size of each star. */
   size?: number;
-  /** Optional ARIA label override. */
-  ariaLabel?: string;
   className?: string;
 }
 
-/**
- * Read-only star display. Interactive variant lives in apps/web (T22) — keeping
- * this component dumb and SSR-friendly.
- */
-export function RatingStars({
-  rating,
-  size = 16,
-  ariaLabel,
-  className,
-}: RatingStarsProps): React.ReactElement {
-  const safe = Math.max(0, Math.min(5, rating));
-  const full = Math.floor(safe);
-  const hasHalf = safe - full >= 0.5;
-  const empty = 5 - full - (hasHalf ? 1 : 0);
+/** Read-only star display with half-star support. Accent orange fill. */
+export function RatingStars({ rating, size = 16, className }: RatingStarsProps) {
+  const clamped = Math.max(0, Math.min(5, rating));
+  const full = Math.floor(clamped);
+  const hasHalf = clamped - full >= 0.5;
 
   return (
-    <span
-      className={cn('inline-flex items-center', className)}
+    <div
+      className={cn('inline-flex items-center gap-0.5', className)}
       role="img"
-      aria-label={ariaLabel ?? `Rating ${safe.toFixed(1)} dari 5`}
+      aria-label={`${clamped} dari 5 bintang`}
+      data-testid="rating-stars"
     >
-      {Array.from({ length: full }).map((_, i) => (
-        <Star key={`f-${i}`} size={size} className="fill-accent text-accent" aria-hidden />
-      ))}
-      {hasHalf ? (
-        <StarHalf size={size} className="fill-accent text-accent" aria-hidden />
-      ) : null}
-      {Array.from({ length: empty }).map((_, i) => (
-        <Star key={`e-${i}`} size={size} className="text-muted-foreground/40" aria-hidden />
-      ))}
-    </span>
+      {Array.from({ length: 5 }).map((_, i) => {
+        if (i < full) {
+          return (
+            <Star key={i} size={size} className="fill-accent text-accent" aria-hidden="true" />
+          );
+        }
+        if (i === full && hasHalf) {
+          return (
+            <StarHalf key={i} size={size} className="fill-accent text-accent" aria-hidden="true" />
+          );
+        }
+        return <Star key={i} size={size} className="text-muted-foreground" aria-hidden="true" />;
+      })}
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 {
-  "globalDependencies": [".env", "tsconfig.base.json"],
+  "ui": "tui",
   "globalEnv": [
     "NODE_ENV",
     "NEXT_PUBLIC_SUPABASE_URL",
@@ -16,12 +16,10 @@
       "persistent": true
     },
     "lint": {
-      "dependsOn": ["^lint"],
-      "outputs": []
+      "dependsOn": ["^build"]
     },
     "type-check": {
-      "dependsOn": ["^build"],
-      "outputs": []
+      "dependsOn": ["^build"]
     },
     "clean": {
       "cache": false

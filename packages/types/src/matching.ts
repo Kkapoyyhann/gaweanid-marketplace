@@ -1,31 +1,34 @@
 import { z } from 'zod';
-import { UuidSchema } from './common';
 
 export const ApplicationStatusSchema = z.enum(['pending', 'accepted', 'rejected']);
 export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
 
+/** Trigger matching for a job (T15). */
 export const MatchInputSchema = z.object({
-  job_id: UuidSchema,
-  /** Optional override; defaults to the worker's `service_radius_km` setting. */
-  radius_km: z.number().int().min(1).max(50).optional(),
-  /** How many candidates to return — plan default is 5 (broadcast model). */
-  limit: z.number().int().min(1).max(20).default(5),
+  job_id: z.string().uuid(),
+  radius_m: z.number().int().min(100).max(50000).optional(),
 });
 export type MatchInput = z.infer<typeof MatchInputSchema>;
 
-export const MatchResultSchema = z.object({
-  worker_id: UuidSchema,
-  full_name: z.string(),
-  avatar_url: z.string().url().nullable(),
-  rating_avg: z.number().min(0).max(5),
-  rating_count: z.number().int().min(0),
-  hourly_rate: z.number().int().nullable(),
-  distance_m: z.number().int().min(0),
-});
-export type MatchResult = z.infer<typeof MatchResultSchema>;
+export interface MatchResult {
+  worker_profile_id: string;
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  hourly_rate: number | null;
+  rating_avg: number;
+  distance_m: number;
+}
 
-export const ApplicationInputSchema = z.object({
+/** Worker applying to a job (T10/T15). */
+export const ApplyInputSchema = z.object({
   message: z.string().max(500).optional(),
   proposed_rate: z.number().int().min(0).optional(),
 });
-export type ApplicationInput = z.infer<typeof ApplicationInputSchema>;
+export type ApplyInput = z.infer<typeof ApplyInputSchema>;
+
+/** Accept / reject an application (T10). */
+export const ApplicationDecisionSchema = z.object({
+  status: z.enum(['accepted', 'rejected']),
+});
+export type ApplicationDecision = z.infer<typeof ApplicationDecisionSchema>;
