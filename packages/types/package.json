@@ -9,13 +9,15 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src --max-warnings=0"
   },
   "dependencies": {
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@gaweanid/config": "workspace:*",
+    "eslint": "^8.57.1",
     "typescript": "^5.7.2"
   }
 }

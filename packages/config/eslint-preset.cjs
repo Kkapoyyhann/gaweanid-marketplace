@@ -1,9 +1,9 @@
 /**
- * Shared ESLint preset for all GaweanID packages and apps.
- * Flat-config compatible (ESLint 9+).
+ * Shared ESLint preset (legacy .eslintrc style) for all GaweanID packages.
+ * Consumed via: extends: [require.resolve('@gaweanid/config/eslint')]
+ * Targets ESLint 8 + @typescript-eslint.
  */
 module.exports = {
-  root: true,
   parser: '@typescript-eslint/parser',
   parserOptions: {
     ecmaVersion: 2022,

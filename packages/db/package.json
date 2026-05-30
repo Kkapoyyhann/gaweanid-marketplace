@@ -13,10 +13,12 @@
   },
   "scripts": {
     "type-check": "tsc --noEmit",
+    "lint": "eslint src seed --max-warnings=0",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/database.types.ts",
-    "db:seed": "tsx seed/index.ts"
+    "db:seed": "tsx seed/index.ts",
+    "db:seed:test": "tsx seed/test-data.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@gaweanid/config": "workspace:*",
     "@types/node": "^22.10.2",
+    "eslint": "^8.57.1",
     "supabase": "^2.2.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
