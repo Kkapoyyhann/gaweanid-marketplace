@@ -1,0 +1,30 @@
+/**
+ * @gaweanid/ui — shared component library (Shadcn-style + GaweanID theme).
+ */
+export * from './lib/utils';
+
+// Primitives
+export { Button, buttonVariants, type ButtonProps } from './components/button';
+export { Input, type InputProps } from './components/input';
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from './components/card';
+export { Badge, badgeVariants, type BadgeProps } from './components/badge';
+export { Avatar, type AvatarProps } from './components/avatar';
+
+// GaweanID-specific
+export { RatingStars, type RatingStarsProps } from './components/rating-stars';
+export { CategoryBadge, type CategoryBadgeProps } from './components/category-badge';
+export {
+  StatusBadge,
+  type StatusBadgeProps,
+  type JobStatusValue,
+} from './components/status-badge';
+export { PriceDisplay, type PriceDisplayProps } from './components/price-display';
+export { DistanceBadge, type DistanceBadgeProps } from './components/distance-badge';
+export { LocationPicker, type LocationPickerProps } from './components/location-picker';

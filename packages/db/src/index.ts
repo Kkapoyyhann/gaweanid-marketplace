@@ -1,0 +1,28 @@
+/**
+ * @gaweanid/db — typed Supabase client + database types.
+ */
+export * from './database.types';
+export { createBrowserSupabaseClient } from './client';
+export type { SupabaseBrowserClient } from './client';
+export {
+  createServerSupabaseClient,
+  createServiceRoleClient,
+} from './server';
+export type { SupabaseServerClient, CookieMethods } from './server';
+
+import type { Database } from './database.types';
+
+// Convenience row aliases for app code.
+type Tables = Database['public']['Tables'];
+export type Profile = Tables['profiles']['Row'];
+export type WorkerProfile = Tables['worker_profiles']['Row'];
+export type Category = Tables['categories']['Row'];
+export type Job = Tables['jobs']['Row'];
+export type JobApplication = Tables['job_applications']['Row'];
+export type Review = Tables['reviews']['Row'];
+export type WorkerCategory = Tables['worker_categories']['Row'];
+
+// Utility join types (Appendix B).
+export type JobWithCategory = Job & { category: Category | null };
+export type WorkerWithProfile = WorkerProfile & { profile: Profile };
+export type ReviewWithReviewer = Review & { reviewer: Profile };
