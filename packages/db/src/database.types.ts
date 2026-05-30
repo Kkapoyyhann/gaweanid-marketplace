@@ -274,6 +274,24 @@ export interface Database {
         Args: { p_job_id: string; p_application_id: string };
         Returns: undefined;
       };
+      match_job: {
+        Args: { p_job_id: string; p_radius_m?: number; p_limit?: number };
+        Returns: {
+          application_id: string;
+          worker_profile_id: string;
+          user_id: string;
+          full_name: string;
+          avatar_url: string | null;
+          hourly_rate: number | null;
+          rating_avg: number;
+          distance_m: number;
+          status: ApplicationStatus;
+        }[];
+      };
+      worker_job_distance: {
+        Args: { p_job_id: string; p_worker_id: string };
+        Returns: number | null;
+      };
       list_jobs: {
         Args: {
           p_category?: string | null;
