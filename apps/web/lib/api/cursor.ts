@@ -1,29 +1,34 @@
 /**
- * Tiny cursor codec for keyset pagination.
+ * Opaque keyset-pagination cursors.
  *
- * Cursor format: base64url("<created_at_iso>|<row_id>")
+ * Originally introduced for the jobs list (T10) and reused by the reviews
+ * list (T11). The shared shape is `{ created_at, id }` with optional
+ * sort-specific extras (e.g. `budget` for the jobs list "by price" sort).
  *
- * Why both fields: created_at alone is not unique. Pairing it with the row id
- * gives a deterministic strict ordering and keeps page boundaries stable even
- * when many reviews land in the same millisecond.
+ * Encoding: base64url(JSON.stringify(payload)) — opaque to clients, easy to
+ * extend with new sort keys without changing the wire format.
  */
-export interface DecodedCursor {
+export interface JobCursor {
   created_at: string;
   id: string;
+  budget?: number;
 }
 
-export function encodeCursor(c: DecodedCursor): string {
-  return Buffer.from(`${c.created_at}|${c.id}`, 'utf-8').toString('base64url');
+/** Alias kept for callers that don't need the budget extra (e.g. T11 reviews). */
+export type DecodedCursor = Pick<JobCursor, 'created_at' | 'id'>;
+
+export function encodeCursor(cursor: JobCursor | DecodedCursor): string {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
-export function decodeCursor(raw: string | undefined | null): DecodedCursor | null {
+export function decodeCursor(raw: string | undefined | null): JobCursor | null {
   if (!raw) return null;
   try {
-    const decoded = Buffer.from(raw, 'base64url').toString('utf-8');
-    const [created_at, id] = decoded.split('|');
-    if (!created_at || !id) return null;
-    if (Number.isNaN(Date.parse(created_at))) return null;
-    return { created_at, id };
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
+    if (typeof parsed?.created_at === 'string' && typeof parsed?.id === 'string') {
+      return parsed as JobCursor;
+    }
+    return null;
   } catch {
     return null;
   }
