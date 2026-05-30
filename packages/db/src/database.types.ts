@@ -317,6 +317,40 @@ export interface Database {
         Args: Record<string, never>;
         Returns: boolean;
       };
+      onboard_worker: {
+        Args: {
+          p_bio: string | null;
+          p_skills: string[] | null;
+          p_service_radius_km: number;
+          p_hourly_rate: number | null;
+          p_lat: number;
+          p_lng: number;
+          p_category_ids: string[];
+        };
+        Returns: Database['public']['Tables']['worker_profiles']['Row'];
+      };
+      update_worker_location: {
+        Args: { p_lat: number; p_lng: number };
+        Returns: undefined;
+      };
+      get_worker_public: {
+        Args: { p_user_id: string };
+        Returns: {
+          user_id: string;
+          full_name: string;
+          avatar_url: string | null;
+          bio: string | null;
+          skills: string[] | null;
+          service_radius_km: number;
+          hourly_rate: number | null;
+          is_available: boolean;
+          lat: number | null;
+          lng: number | null;
+          rating_avg: number;
+          rating_count: number;
+          categories: Json;
+        }[];
+      };
     };
     Enums: {
       user_role: UserRole;
