@@ -28,7 +28,7 @@ build/
 coverage/
 playwright-report/
 test-results/
-.sisyphus/evidence/
+.sisyphus/
 
 # Logs
 *.log
