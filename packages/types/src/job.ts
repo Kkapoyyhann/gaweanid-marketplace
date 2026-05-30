@@ -98,3 +98,21 @@ export interface JobListResponse {
   data: JobListItem[];
   nextCursor: string | null;
 }
+
+/** Status transition request (T19, PATCH /api/jobs/[id]/status). */
+export const JobStatusChangeSchema = z.object({
+  status: JobStatusSchema,
+  note: z.string().max(300).optional(),
+});
+export type JobStatusChange = z.infer<typeof JobStatusChangeSchema>;
+
+/** A single job status-log entry (T19). */
+export interface JobStatusLogEntry {
+  id: string;
+  job_id: string;
+  from_status: JobStatus | null;
+  to_status: JobStatus;
+  changed_by: string | null;
+  note: string | null;
+  created_at: string;
+}
