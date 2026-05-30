@@ -3,7 +3,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createMiddlewareSupabaseClient } from '@/lib/auth/middleware-client';
 
 /** Route prefixes that require an authenticated session. */
-const PROTECTED_PREFIXES = ['/dashboard', '/admin', '/worker', '/profile', '/jobs', '/pekerjaan'];
+const PROTECTED_PREFIXES = [
+  '/dashboard',
+  '/admin',
+  '/worker',
+  '/profile',
+  '/pengaturan',
+  '/jobs',
+  '/pekerjaan',
+];
 
 /** API prefixes that require auth (everything under /api except the allowlist). */
 const PUBLIC_API_PATHS = ['/api/health'];
@@ -17,6 +25,37 @@ function isProtectedPage(pathname: string): boolean {
 function isProtectedApi(pathname: string): boolean {
   if (!pathname.startsWith('/api')) return false;
   return !PUBLIC_API_PATHS.includes(pathname);
+}
+
+function dashboardPathForRole(role: string | undefined): string {
+  switch (role) {
+    case 'WORKER':
+      return '/worker';
+    case 'ADMIN':
+      return '/admin';
+    default:
+      return '/dashboard';
+  }
+}
+
+function isWrongRoleForRoute(pathname: string, role: string | undefined): boolean {
+  // Workers shouldn't enter the client dashboard surface.
+  if (
+    (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) &&
+    role !== 'CLIENT' &&
+    role !== 'ADMIN'
+  ) {
+    return true;
+  }
+  // Non-workers shouldn't enter worker pages.
+  if (
+    (pathname === '/worker' || pathname.startsWith('/worker/')) &&
+    role !== 'WORKER' &&
+    role !== 'ADMIN'
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export async function middleware(request: NextRequest) {
@@ -39,17 +78,28 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Admin-only routes: must have ADMIN role.
-  if (user && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+  // Role-aware redirects only matter once we have an authenticated user
+  // and only for page routes (not API).
+  if (user && !pathname.startsWith('/api')) {
+    const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+    const isWorkerRoute = pathname === '/worker' || pathname.startsWith('/worker/');
+    const isClientRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
 
-    const role = (data as { role?: string } | null)?.role;
-    if (role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/', request.url));
+    if (isAdminRoute || isWorkerRoute || isClientRoute) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      const role = (data as { role?: string } | null)?.role;
+
+      if (isAdminRoute && role !== 'ADMIN') {
+        return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+      }
+      if (isWrongRoleForRoute(pathname, role)) {
+        return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+      }
     }
   }
 

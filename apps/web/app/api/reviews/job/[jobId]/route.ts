@@ -1,11 +1,11 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import type { ReviewResponse } from '@gaweanid/types';
+import type { Job, Profile, Review } from '@gaweanid/db';
 
-import { jsonError } from '@/lib/api/errors';
-import { asJob, asProfileList, asReviewList } from '@/lib/api/supabase-types';
 import { getSupabaseServerClient } from '@/lib/auth/server';
+import { jsonError, jsonOk } from '@/lib/api/response';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -21,9 +21,9 @@ const JobIdParamSchema = z.object({ jobId: z.string().uuid() });
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ jobId: string }> },
-): Promise<NextResponse> {
+) {
   const params = JobIdParamSchema.safeParse(await context.params);
-  if (!params.success) return jsonError(400, 'jobId tidak valid');
+  if (!params.success) return jsonError('jobId tidak valid', 400);
 
   const supabase = await getSupabaseServerClient();
 
@@ -32,33 +32,29 @@ export async function GET(
       .from('reviews')
       .select('*')
       .eq('job_id', params.data.jobId)
-      .order('created_at', { ascending: true }),
-    supabase.from('jobs').select('*').eq('id', params.data.jobId).maybeSingle(),
+      .order('created_at', { ascending: true })
+      .returns<Review[]>(),
+    supabase
+      .from('jobs')
+      .select('*')
+      .eq('id', params.data.jobId)
+      .maybeSingle<Job>(),
   ]);
 
-  if (reviewsResult.error) {
-    return jsonError(500, 'Gagal memuat ulasan pekerjaan', {
-      details: reviewsResult.error.message,
-    });
-  }
+  if (reviewsResult.error) return jsonError(reviewsResult.error.message, 400);
 
-  const rows = asReviewList(reviewsResult.data);
-  const job = asJob(jobResult.data);
-  const jobTitle = job?.title ?? '';
+  const rows = reviewsResult.data ?? [];
+  const jobTitle = jobResult.data?.title ?? '';
 
   const reviewerIds = Array.from(new Set(rows.map((r) => r.reviewer_id)));
-  const reviewerResult =
+  const reviewersResult =
     reviewerIds.length === 0
-      ? { data: null, error: null }
-      : await supabase.from('profiles').select('*').in('id', reviewerIds);
+      ? { data: [] as Profile[], error: null }
+      : await supabase.from('profiles').select('*').in('id', reviewerIds).returns<Profile[]>();
 
-  if (reviewerResult.error) {
-    return jsonError(500, 'Gagal memuat data peninjau', {
-      details: reviewerResult.error.message,
-    });
-  }
+  if (reviewersResult.error) return jsonError(reviewersResult.error.message, 400);
 
-  const reviewerMap = new Map(asProfileList(reviewerResult.data).map((p) => [p.id, p.full_name]));
+  const reviewerMap = new Map((reviewersResult.data ?? []).map((p) => [p.id, p.full_name]));
 
   const reviews: ReviewResponse[] = rows.map((row) => ({
     id: row.id,
@@ -72,5 +68,5 @@ export async function GET(
     created_at: row.created_at,
   }));
 
-  return NextResponse.json({ data: reviews });
+  return jsonOk({ data: reviews });
 }

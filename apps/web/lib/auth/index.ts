@@ -18,6 +18,10 @@ export {
   signInWithEmail,
   requestPhoneOtp,
   verifyPhoneOtp,
+  requestPasswordReset,
   signOut,
+  getPostAuthRedirect,
   type ActionResult,
+  type AuthResult,
 } from './actions';
+export { dashboardPathForRole } from './role-redirect';

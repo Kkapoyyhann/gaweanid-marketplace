@@ -1,12 +1,10 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 
 import { CreateReviewInputSchema, type ReviewResponse } from '@gaweanid/types';
-import type { Database } from '@gaweanid/db';
+import type { Job, Profile, Review } from '@gaweanid/db';
 
-import { requireApiAuth } from '@/lib/api/auth-guard';
-import { forbidden, jsonError, notFound, validationError } from '@/lib/api/errors';
-import { asJob, asProfile, asReview } from '@/lib/api/supabase-types';
-import { getSupabaseServerClient } from '@/lib/auth/server';
+import { getAuthedContext } from '@/lib/api/auth';
+import { jsonError, jsonOk, jsonZodError } from '@/lib/api/response';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,98 +16,82 @@ export const runtime = 'nodejs';
  *   • Caller must be authenticated.
  *   • Job must exist and be in status `completed` or `reviewed`.
  *   • Caller must be a participant (client_id or assigned_worker_id).
- *   • `reviewee_id` is derived from the job — never accepted from the client.
+ *   • `reviewee_id` is derived from the job — never accepted from the client body.
  *   • One review per (job_id, reviewer_id) — DB unique constraint catches duplicates.
  *
  * Side effects (handled by triggers in packages/db/supabase/migrations):
  *   • Worker rating aggregates recompute via `update_worker_rating` (T5/T11).
  *   • Job auto-transitions to `reviewed` once both reviews land via
- *     `transition_job_to_reviewed` (T11 migration 20260304000004).
- *
- * `asJob` / `asReview` adapters bridge the postgrest-js v2.106 type-inference
- * gap (see `lib/api/supabase-types.ts` for the full explanation).
+ *     `transition_job_to_reviewed` (migration 20260304000005).
  */
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  const auth = await requireApiAuth();
-  if (!auth.ok) return auth.response;
-  const { user } = auth;
-  const supabase = await getSupabaseServerClient();
+export async function POST(request: NextRequest) {
+  const ctx = await getAuthedContext();
+  if (!ctx) return jsonError('Unauthorized', 401);
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError(400, 'Body harus berupa JSON');
-  }
-
+  const body = await request.json().catch(() => null);
   const parsed = CreateReviewInputSchema.safeParse(body);
-  if (!parsed.success) return validationError(parsed.error);
+  if (!parsed.success) return jsonZodError(parsed.error);
   const { job_id, rating, comment } = parsed.data;
 
-  const jobResult = await supabase.from('jobs').select('*').eq('id', job_id).maybeSingle();
-  if (jobResult.error) {
-    return jsonError(500, 'Gagal memuat data pekerjaan', { details: jobResult.error.message });
-  }
-  const job = asJob(jobResult.data);
-  if (!job) return notFound('Pekerjaan tidak ditemukan');
+  const { data: job, error: jobError } = await ctx.supabase
+    .from('jobs')
+    .select('*')
+    .eq('id', job_id)
+    .maybeSingle<Job>();
+
+  if (jobError) return jsonError(jobError.message, 400);
+  if (!job) return jsonError('Pekerjaan tidak ditemukan', 404);
 
   if (job.status !== 'completed' && job.status !== 'reviewed') {
-    return jsonError(400, 'Ulasan hanya bisa diberikan setelah pekerjaan selesai', {
+    return jsonError('Ulasan hanya bisa diberikan setelah pekerjaan selesai', 400, {
       code: 'JOB_NOT_COMPLETED',
     });
   }
   if (!job.assigned_worker_id) {
-    return jsonError(400, 'Pekerjaan tidak memiliki pekerja yang ditugaskan');
+    return jsonError('Pekerjaan tidak memiliki pekerja yang ditugaskan', 400);
   }
 
-  const isClient = job.client_id === user.id;
-  const isWorker = job.assigned_worker_id === user.id;
+  const isClient = job.client_id === ctx.userId;
+  const isWorker = job.assigned_worker_id === ctx.userId;
   if (!isClient && !isWorker) {
-    return forbidden('Hanya peserta pekerjaan yang dapat memberikan ulasan');
+    return jsonError('Hanya peserta pekerjaan yang dapat memberikan ulasan', 403);
   }
 
   const reviewee_id = isClient ? job.assigned_worker_id : job.client_id;
 
-  type ReviewInsert =
-    Database['public']['Tables']['reviews']['Insert'];
-
-  const insertPayload: ReviewInsert = {
-    job_id,
-    reviewer_id: user.id,
-    reviewee_id,
-    rating,
-    comment: comment ?? null,
-  };
-
-  const insertResult = await supabase
+  const { data: inserted, error: insertError } = await ctx.supabase
     .from('reviews')
-    // postgrest-js v2.106 narrows the table param to `never` here even though
-    // `Database['public']['Tables']['reviews']` exists. Cast through unknown
-    // so the typed payload above is still the source of truth.
-    .insert(insertPayload as unknown as never)
+    // postgrest-js v2.106 narrows the insert payload type to `never` when
+    // Database['Tables'][T]['Relationships'] is empty (manual types in
+    // packages/db/src/database.types.ts). The cast keeps the typed payload
+    // above as the source of truth without affecting runtime behavior.
+    .insert({
+      job_id,
+      reviewer_id: ctx.userId,
+      reviewee_id,
+      rating,
+      comment: comment ?? null,
+    } as never)
     .select('*')
-    .single();
+    .single<Review>();
 
-  if (insertResult.error) {
-    if (insertResult.error.code === '23505') {
-      return jsonError(400, 'Anda sudah memberikan ulasan untuk pekerjaan ini', {
+  if (insertError) {
+    if (insertError.code === '23505') {
+      return jsonError('Anda sudah memberikan ulasan untuk pekerjaan ini', 400, {
         code: 'ALREADY_REVIEWED',
       });
     }
-    return jsonError(500, 'Gagal menyimpan ulasan', { details: insertResult.error.message });
+    return jsonError(insertError.message, 400);
   }
-
-  const inserted = asReview(insertResult.data);
   if (!inserted) {
-    return jsonError(500, 'Ulasan tidak terbaca setelah disimpan');
+    return jsonError('Ulasan tidak terbaca setelah disimpan', 500);
   }
 
-  const reviewerResult = await supabase
+  const { data: reviewerProfile } = await ctx.supabase
     .from('profiles')
     .select('*')
-    .eq('id', user.id)
-    .maybeSingle();
-  const reviewerProfile = asProfile(reviewerResult.data);
+    .eq('id', ctx.userId)
+    .maybeSingle<Profile>();
 
   const payload: ReviewResponse = {
     id: inserted.id,
@@ -123,5 +105,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     created_at: inserted.created_at,
   };
 
-  return NextResponse.json(payload, { status: 201 });
+  return jsonOk(payload, 201);
 }

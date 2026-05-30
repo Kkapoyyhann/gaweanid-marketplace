@@ -9,3 +9,6 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+
+overrides:
+  "@supabase/supabase-js": "2.47.10"

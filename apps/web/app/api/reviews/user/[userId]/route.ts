@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import {
@@ -6,11 +6,11 @@ import {
   type ReviewListResponse,
   type ReviewResponse,
 } from '@gaweanid/types';
+import type { Job, Profile, Review } from '@gaweanid/db';
 
-import { decodeCursor, encodeCursor } from '@/lib/api/cursor';
-import { jsonError, validationError } from '@/lib/api/errors';
-import { asJobList, asProfileList, asReviewList } from '@/lib/api/supabase-types';
 import { getSupabaseServerClient } from '@/lib/auth/server';
+import { decodeCursor, encodeCursor } from '@/lib/api/cursor';
+import { jsonError, jsonOk, jsonZodError } from '@/lib/api/response';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -24,13 +24,13 @@ const UserIdParamSchema = z.object({ userId: z.string().uuid() });
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ userId: string }> },
-): Promise<NextResponse> {
+) {
   const params = UserIdParamSchema.safeParse(await context.params);
-  if (!params.success) return jsonError(400, 'userId tidak valid');
+  if (!params.success) return jsonError('userId tidak valid', 400);
 
   const url = new URL(request.url);
   const queryParse = ReviewListQuerySchema.safeParse(Object.fromEntries(url.searchParams));
-  if (!queryParse.success) return validationError(queryParse.error);
+  if (!queryParse.success) return jsonZodError(queryParse.error);
   const { cursor, limit } = queryParse.data;
 
   const decoded = decodeCursor(cursor);
@@ -47,18 +47,15 @@ export async function GET(
     .limit(limit + 1);
 
   if (decoded) {
-    // Keyset: rows strictly older than the cursor (created_at, id) tuple.
     query = query.or(
       `created_at.lt.${decoded.created_at},and(created_at.eq.${decoded.created_at},id.lt.${decoded.id})`,
     );
   }
 
-  const { data, error } = await query;
-  if (error) {
-    return jsonError(500, 'Gagal memuat ulasan', { details: error.message });
-  }
+  const { data, error } = await query.returns<Review[]>();
+  if (error) return jsonError(error.message, 400);
 
-  const rows = asReviewList(data);
+  const rows = data ?? [];
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
 
@@ -66,26 +63,27 @@ export async function GET(
   const reviewerIds = Array.from(new Set(page.map((r) => r.reviewer_id)));
   const jobIds = Array.from(new Set(page.map((r) => r.job_id)));
 
-  const [reviewerResult, jobResult] = await Promise.all([
+  const reviewersPromise =
     reviewerIds.length === 0
-      ? Promise.resolve({ data: null, error: null })
-      : supabase.from('profiles').select('*').in('id', reviewerIds),
+      ? Promise.resolve({ data: [] as Profile[], error: null })
+      : supabase
+          .from('profiles')
+          .select('*')
+          .in('id', reviewerIds)
+          .returns<Profile[]>();
+
+  const jobsPromise =
     jobIds.length === 0
-      ? Promise.resolve({ data: null, error: null })
-      : supabase.from('jobs').select('*').in('id', jobIds),
-  ]);
+      ? Promise.resolve({ data: [] as Job[], error: null })
+      : supabase.from('jobs').select('*').in('id', jobIds).returns<Job[]>();
 
-  if (reviewerResult.error) {
-    return jsonError(500, 'Gagal memuat data peninjau', {
-      details: reviewerResult.error.message,
-    });
-  }
-  if (jobResult.error) {
-    return jsonError(500, 'Gagal memuat data pekerjaan', { details: jobResult.error.message });
-  }
+  const [reviewersResult, jobsResult] = await Promise.all([reviewersPromise, jobsPromise]);
 
-  const reviewerMap = new Map(asProfileList(reviewerResult.data).map((p) => [p.id, p.full_name]));
-  const jobMap = new Map(asJobList(jobResult.data).map((j) => [j.id, j.title]));
+  if (reviewersResult.error) return jsonError(reviewersResult.error.message, 400);
+  if (jobsResult.error) return jsonError(jobsResult.error.message, 400);
+
+  const reviewerMap = new Map((reviewersResult.data ?? []).map((p) => [p.id, p.full_name]));
+  const jobMap = new Map((jobsResult.data ?? []).map((j) => [j.id, j.title]));
 
   const reviews: ReviewResponse[] = page.map((row) => ({
     id: row.id,
@@ -104,5 +102,5 @@ export async function GET(
     hasMore && last ? encodeCursor({ created_at: last.created_at, id: last.id }) : null;
 
   const payload: ReviewListResponse = { data: reviews, next_cursor };
-  return NextResponse.json(payload);
+  return jsonOk(payload);
 }

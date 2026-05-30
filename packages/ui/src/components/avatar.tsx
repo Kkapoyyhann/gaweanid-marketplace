@@ -25,7 +25,6 @@ export function Avatar({ src, name, size = 40, className }: AvatarProps) {
 
   if (src && !errored) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
         alt={`avatar ${name}`}

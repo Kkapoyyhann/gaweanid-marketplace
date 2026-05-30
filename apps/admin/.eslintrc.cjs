@@ -1,4 +1,4 @@
 module.exports = {
   root: true,
-  extends: [require.resolve('@gaweanid/config/eslint-next')],
+  extends: ['next/core-web-vitals'],
 };

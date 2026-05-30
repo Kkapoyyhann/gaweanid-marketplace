@@ -17,7 +17,7 @@ type Tab = 'email' | 'phone';
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const redirectTo = params.get('redirect') ?? '/dashboard';
+  const redirectOverride = params.get('redirect');
 
   const [tab, setTab] = useState<Tab>('email');
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +32,12 @@ function LoginForm() {
   const [otpSent, setOtpSent] = useState(false);
   const [token, setToken] = useState('');
 
+  function navigateAfterAuth(roleRedirect: string | undefined) {
+    const target = redirectOverride ?? roleRedirect ?? '/dashboard';
+    router.push(target);
+    router.refresh();
+  }
+
   async function handleEmailLogin(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
@@ -39,8 +45,7 @@ function LoginForm() {
     const result = await signInWithEmail({ email, password });
     setPending(false);
     if (result.ok) {
-      router.push(redirectTo);
-      router.refresh();
+      navigateAfterAuth(result.redirectTo);
     } else {
       setError(result.error ?? 'Gagal masuk');
     }
@@ -66,8 +71,7 @@ function LoginForm() {
     const result = await verifyPhoneOtp({ phone, token });
     setPending(false);
     if (result.ok) {
-      router.push(redirectTo);
-      router.refresh();
+      navigateAfterAuth(result.redirectTo);
     } else {
       setError(result.error ?? 'Verifikasi gagal');
     }
@@ -79,9 +83,11 @@ function LoginForm() {
         <CardTitle>Masuk ke GaweanID</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
+        <div role="tablist" aria-label="Metode masuk" className="flex gap-2">
           <Button
             type="button"
+            role="tab"
+            aria-selected={tab === 'email'}
             variant={tab === 'email' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setTab('email')}
@@ -90,6 +96,8 @@ function LoginForm() {
           </Button>
           <Button
             type="button"
+            role="tab"
+            aria-selected={tab === 'phone'}
             variant={tab === 'phone' ? 'default' : 'outline'}
             size="sm"
             onClick={() => setTab('phone')}
@@ -98,7 +106,11 @@ function LoginForm() {
           </Button>
         </div>
 
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
 
         {tab === 'email' ? (
           <form onSubmit={handleEmailLogin} className="space-y-3">
@@ -106,6 +118,7 @@ function LoginForm() {
               type="email"
               placeholder="Email"
               aria-label="Email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -114,10 +127,16 @@ function LoginForm() {
               type="password"
               placeholder="Kata sandi"
               aria-label="Kata sandi"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <div className="flex justify-end text-sm">
+              <Link href="/lupa-sandi" className="text-primary hover:underline">
+                Lupa kata sandi?
+              </Link>
+            </div>
             <Button type="submit" className="w-full" disabled={pending}>
               {pending ? 'Memproses...' : 'Masuk'}
             </Button>
@@ -130,6 +149,7 @@ function LoginForm() {
                   type="tel"
                   placeholder="Nomor HP (mis. 08123456789)"
                   aria-label="Nomor HP"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
@@ -140,11 +160,15 @@ function LoginForm() {
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Kode dikirim ke <span className="font-medium text-foreground">{phone}</span>
+                </p>
                 <Input
                   inputMode="numeric"
                   maxLength={6}
                   placeholder="Kode OTP (6 digit)"
                   aria-label="Kode OTP"
+                  autoComplete="one-time-code"
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                   required
@@ -152,6 +176,13 @@ function LoginForm() {
                 <Button type="submit" className="w-full" disabled={pending}>
                   {pending ? 'Memverifikasi...' : 'Verifikasi & Masuk'}
                 </Button>
+                <button
+                  type="button"
+                  onClick={() => setOtpSent(false)}
+                  className="block w-full text-center text-xs text-muted-foreground hover:text-foreground"
+                >
+                  Ganti nomor
+                </button>
               </form>
             )}
           </div>
