@@ -3,10 +3,11 @@ import { z } from 'zod';
 export const ApplicationStatusSchema = z.enum(['pending', 'accepted', 'rejected']);
 export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
 
-/** Trigger matching for a job (T15). */
+/** Trigger matching for a job (T15). Radius defaults to 5km server-side. */
 export const MatchInputSchema = z.object({
   job_id: z.string().uuid(),
   radius_m: z.number().int().min(100).max(50000).optional(),
+  limit: z.number().int().min(1).max(20).optional(),
 });
 export type MatchInput = z.infer<typeof MatchInputSchema>;
 
@@ -18,6 +19,12 @@ export interface MatchResult {
   hourly_rate: number | null;
   rating_avg: number;
   distance_m: number;
+}
+
+/** A matched worker tied to a pending application (output of match_job). */
+export interface MatchJobResult extends MatchResult {
+  application_id: string;
+  status: ApplicationStatus;
 }
 
 /** Worker applying to a job (T10/T15). */
