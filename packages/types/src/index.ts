@@ -9,4 +9,5 @@ export * from './job';
 export * from './matching';
 export * from './review';
 export * from './job-transitions';
+export * from './chat';
 export * from './admin';
