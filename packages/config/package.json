@@ -1,0 +1,36 @@
+{
+  "name": "@gaweanid/config",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.next.json",
+    "tsconfig.lib.json",
+    "eslint-base.cjs",
+    "eslint-next.cjs",
+    "tailwind.preset.ts",
+    "index.js"
+  ],
+  "exports": {
+    "./tsconfig.base": "./tsconfig.base.json",
+    "./tsconfig.next": "./tsconfig.next.json",
+    "./tsconfig.lib": "./tsconfig.lib.json",
+    "./eslint-base": "./eslint-base.cjs",
+    "./eslint-next": "./eslint-next.cjs",
+    "./tailwind-preset": "./tailwind.preset.ts"
+  },
+  "scripts": {
+    "lint": "echo \"@gaweanid/config has no lint step\"",
+    "type-check": "echo \"@gaweanid/config has no type-check step\""
+  },
+  "peerDependencies": {
+    "tailwindcss": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "tailwindcss": {
+      "optional": true
+    }
+  }
+}
