@@ -38,3 +38,30 @@ export async function readJson(req: Request): Promise<unknown> {
     return {};
   }
 }
+
+// ─────────────────────────────────────────────────────────────
+// T14 contract aliases (profiles/workers/upload APIs). Additive wrappers
+// over ok()/fail() so both naming styles coexist after the merge.
+// ─────────────────────────────────────────────────────────────
+
+/** Alias of ok(). */
+export function jsonOk<T>(data: T, status = 200): NextResponse {
+  return ok(data, status);
+}
+
+/** Error response with message + optional extra fields. */
+export function jsonError(
+  message: string,
+  status = 400,
+  extra?: Record<string, unknown>
+): NextResponse {
+  return NextResponse.json({ error: message, ...(extra ?? {}) }, { status });
+}
+
+/** 400 response built from a Zod validation error. */
+export function jsonZodError(error: ZodError): NextResponse {
+  return NextResponse.json(
+    { error: error.errors[0]?.message ?? 'Validasi gagal', issues: error.flatten().fieldErrors },
+    { status: 400 }
+  );
+}
