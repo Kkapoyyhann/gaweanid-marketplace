@@ -1,82 +1,83 @@
-import 'server-only';
+import type { UserRole } from '@gaweanid/db';
+import type { SupabaseServerClient } from '@gaweanid/db';
 
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
-
-import { createServerSupabaseClient, type Profile, type UserRole } from '@gaweanid/db';
+import { getServerSupabase } from '../supabase/server';
 
 /**
- * Server-side Supabase client bound to the current request's cookies.
- * Use inside Server Components, Route Handlers, and Server Actions.
+ * Server-side auth helpers.
+ *
+ * NOTE: T9 (Auth System) owns the full auth surface (signup, OTP, middleware,
+ * client hooks). This module provides the minimal server-side guards that T10's
+ * job APIs depend on — `requireAuth()` / `requireRole()` — so the two can be
+ * developed in parallel. T9 can extend this file without breaking the contract.
  */
-export async function getSupabaseServerClient() {
-  const cookieStore = await cookies();
-  return createServerSupabaseClient({
-    getAll: () => cookieStore.getAll(),
-    setAll: (cookiesToSet) => {
-      for (const { name, value, options } of cookiesToSet) {
-        cookieStore.set(name, value, options);
-      }
-    },
-  });
+
+export interface AuthedUser {
+  id: string;
+  email: string | null;
+  role: UserRole;
+  full_name: string;
 }
 
-/** Current Supabase session (or null). */
-export async function getSession() {
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session;
+/** Thrown by the guards; mapped to an HTTP response by `toErrorResponse`. */
+export class AuthError extends Error {
+  constructor(
+    public status: 401 | 403,
+    message: string
+  ) {
+    super(message);
+    this.name = 'AuthError';
+  }
 }
 
 /**
- * Authenticated user, verified against the Supabase Auth server.
- * Prefer this over getSession() for trust decisions.
+ * Resolve the current user + profile, or null if not authenticated.
+ * Uses `getUser()` (validates the JWT with Supabase), not just the session.
  */
-export async function getUser() {
-  const supabase = await getSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
-}
+export async function getSessionUser(
+  client?: SupabaseServerClient
+): Promise<AuthedUser | null> {
+  const supabase = client ?? (await getServerSupabase());
 
-/** The current user's profile row (or null if unauthenticated). */
-export async function getProfile(): Promise<Profile | null> {
-  const supabase = await getSupabaseServerClient();
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
-  if (!user) return null;
 
-  const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-  return data ?? null;
+  if (error || !user) return null;
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, full_name')
+    .eq('id', user.id)
+    .single();
+
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    role: (profile?.role ?? 'CLIENT') as UserRole,
+    full_name: profile?.full_name ?? '',
+  };
 }
 
-/**
- * Require an authenticated user. Redirects to /masuk if none.
- * Returns the verified auth user.
- */
-export async function requireAuth() {
-  const user = await getUser();
+/** Require an authenticated user. Throws AuthError(401) otherwise. */
+export async function requireAuth(client?: SupabaseServerClient): Promise<AuthedUser> {
+  const user = await getSessionUser(client);
   if (!user) {
-    redirect('/masuk');
+    throw new AuthError(401, 'Anda harus masuk untuk melakukan tindakan ini');
   }
   return user;
 }
 
-/**
- * Require an ADMIN user. Redirects unauthenticated users to /masuk and
- * non-admins to the home page.
- */
-export async function requireAdmin(): Promise<Profile> {
-  const profile = await getProfile();
-  if (!profile) {
-    redirect('/masuk');
+/** Require an authenticated user with one of the given roles. */
+export async function requireRole(
+  roles: UserRole | UserRole[],
+  client?: SupabaseServerClient
+): Promise<AuthedUser> {
+  const allowed = Array.isArray(roles) ? roles : [roles];
+  const user = await requireAuth(client);
+  if (!allowed.includes(user.role)) {
+    throw new AuthError(403, 'Anda tidak memiliki izin untuk tindakan ini');
   }
-  if (profile.role !== ('ADMIN' satisfies UserRole)) {
-    redirect('/');
-  }
-  return profile;
+  return user;
 }
