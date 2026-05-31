@@ -12,3 +12,4 @@ export * from './job-transitions';
 export * from './payments';
 export * from './chat';
 export * from './admin';
+export * from './dispute';

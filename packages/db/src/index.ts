@@ -25,6 +25,7 @@ export type Review = Tables['reviews']['Row'];
 export type WorkerCategory = Tables['worker_categories']['Row'];
 export type Conversation = Tables['conversations']['Row'];
 export type Message = Tables['messages']['Row'];
+export type Dispute = Tables['disputes']['Row'];
 export type Transaction = Tables['transactions']['Row'];
 export type PaymentMethodRow = Tables['payment_methods']['Row'];
 
