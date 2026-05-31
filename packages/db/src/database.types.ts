@@ -959,6 +959,18 @@ export interface Database {
           p_ot_multiplier?: number;
         };
         Returns: Database['public']['Tables']['payroll_records']['Row'];
+      detect_shift_conflict: {
+        Args: {
+          p_worker_id: string;
+          p_start: string;
+          p_end: string;
+          p_exclude_id?: string | null;
+        };
+        Returns: string | null;
+      };
+      update_shift_location: {
+        Args: { p_shift_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
       };
     };
     Enums: {
