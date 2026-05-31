@@ -30,7 +30,7 @@ function isProtectedApi(pathname: string): boolean {
 function dashboardPathForRole(role: string | undefined): string {
   switch (role) {
     case 'WORKER':
-      return '/worker';
+      return '/dashboard/pekerja';
     case 'ADMIN':
       return '/admin';
     default:
@@ -38,8 +38,19 @@ function dashboardPathForRole(role: string | undefined): string {
   }
 }
 
+/** The worker dashboard lives under /dashboard but is WORKER-only (T21). */
+function isWorkerDashboard(pathname: string): boolean {
+  return (
+    pathname === '/dashboard/pekerja' || pathname.startsWith('/dashboard/pekerja/')
+  );
+}
+
 function isWrongRoleForRoute(pathname: string, role: string | undefined): boolean {
-  // Workers shouldn't enter the client dashboard surface.
+  // /dashboard/pekerja is the worker dashboard — WORKER (and ADMIN) only.
+  if (isWorkerDashboard(pathname)) {
+    return role !== 'WORKER' && role !== 'ADMIN';
+  }
+  // The rest of the /dashboard surface is the client dashboard.
   if (
     (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) &&
     role !== 'CLIENT' &&
