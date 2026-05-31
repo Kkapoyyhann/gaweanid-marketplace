@@ -1,45 +1,14 @@
 -- ============================================================================
--- GaweanID — T23 Admin support (+ job_status_log groundwork for T19)
---   1. job_status_log table — audit trail of job status transitions
---   2. RLS for job_status_log (participants + admin read; admin/participant insert)
---   3. admin_force_cancel_job() — override transition rules, log with ADMIN actor
---   4. admin_stats() — aggregate counts for the admin dashboard
+-- GaweanID — T23 Admin support
+--   The job_status_log table + its RLS are created in 20260310000002 (T19),
+--   which now includes actor_role and the insert policy. This migration only
+--   adds the admin RPCs and a defensive actor_role column guard so it works
+--   regardless of which order an existing database applied the migrations.
 -- ============================================================================
 
--- ─────────────────────────────────────────────────────────────
--- 1. job_status_log (schema defined in T19; created here for T23 force-cancel)
--- ─────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS job_status_log (
-  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  job_id      UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
-  from_status job_status,
-  to_status   job_status NOT NULL,
-  changed_by  UUID REFERENCES profiles(id),
-  actor_role  user_role,
-  note        TEXT,
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
+-- Defensive: ensure actor_role exists (no-op if 0002 already added it).
+ALTER TABLE job_status_log ADD COLUMN IF NOT EXISTS actor_role user_role;
 CREATE INDEX IF NOT EXISTS idx_status_log_job ON job_status_log(job_id);
-
-COMMENT ON TABLE job_status_log IS 'Audit trail of job status transitions (T19/T23).';
-
--- ─────────────────────────────────────────────────────────────
--- 2. RLS for job_status_log
--- ─────────────────────────────────────────────────────────────
-ALTER TABLE job_status_log ENABLE ROW LEVEL SECURITY;
-
--- Participants (client or assigned worker) and admins can read a job's log.
-CREATE POLICY status_log_select_participant ON job_status_log
-  FOR SELECT USING (
-    auth.uid() = (SELECT client_id FROM jobs WHERE jobs.id = job_id)
-    OR auth.uid() = (SELECT assigned_worker_id FROM jobs WHERE jobs.id = job_id)
-    OR is_admin()
-  );
-
--- Inserts come from the actor themselves or an admin.
-CREATE POLICY status_log_insert_actor ON job_status_log
-  FOR INSERT WITH CHECK (auth.uid() = changed_by OR is_admin());
 
 -- ─────────────────────────────────────────────────────────────
 -- 3. admin_force_cancel_job() — admin-only override of transition rules.
