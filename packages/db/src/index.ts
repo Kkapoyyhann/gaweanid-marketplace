@@ -11,6 +11,11 @@ export {
 export type { SupabaseServerClient, CookieMethods } from './server';
 export { subscribeToConversation, trackTyping } from './realtime';
 export type { TypingState } from './realtime';
+export {
+  haversineMeters,
+  isWithinGeofence,
+  calculateAttendanceStatus,
+} from './attendance';
 
 import type { Database } from './database.types';
 
@@ -28,6 +33,10 @@ export type Message = Tables['messages']['Row'];
 export type Dispute = Tables['disputes']['Row'];
 export type Transaction = Tables['transactions']['Row'];
 export type PaymentMethodRow = Tables['payment_methods']['Row'];
+export type Organization = Tables['organizations']['Row'];
+export type OrgMember = Tables['org_members']['Row'];
+export type Shift = Tables['shifts']['Row'];
+export type AttendanceLog = Tables['attendance_logs']['Row'];
 
 // Utility join types (Appendix B).
 export type JobWithCategory = Job & { category: Category | null };
