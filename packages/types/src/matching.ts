@@ -32,3 +32,33 @@ export const ApplicationDecisionSchema = z.object({
   status: z.enum(['accepted', 'rejected']),
 });
 export type ApplicationDecision = z.infer<typeof ApplicationDecisionSchema>;
+
+/** Query for `GET /api/matches/nearby` (T21 worker dashboard). */
+export const NearbyJobsQuerySchema = z.object({
+  radius_m: z.coerce.number().int().min(100).max(50000).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+export type NearbyJobsQuery = z.infer<typeof NearbyJobsQuerySchema>;
+
+/** An open job near the worker, with distance + category for the dashboard. */
+export interface NearbyJob {
+  id: string;
+  title: string;
+  description: string;
+  address_text: string | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  urgency: 'low' | 'normal' | 'urgent';
+  scheduled_date: string | null;
+  category_name: string | null;
+  category_icon: string | null;
+  lat: number;
+  lng: number;
+  distance_m: number;
+  created_at: string;
+}
+
+export interface NearbyJobsResponse {
+  data: NearbyJob[];
+  radius_m: number;
+}

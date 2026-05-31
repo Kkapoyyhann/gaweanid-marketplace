@@ -9,3 +9,4 @@ export * from './job';
 export * from './matching';
 export * from './review';
 export * from './job-transitions';
+export * from './earnings';

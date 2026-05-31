@@ -203,6 +203,28 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['worker_categories']['Insert']>;
         Relationships: [];
       };
+      job_status_log: {
+        Row: {
+          id: string;
+          job_id: string;
+          from_status: JobStatus | null;
+          to_status: JobStatus;
+          changed_by: string | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          from_status?: JobStatus | null;
+          to_status: JobStatus;
+          changed_by?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['job_status_log']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -349,6 +371,25 @@ export interface Database {
           rating_avg: number;
           rating_count: number;
           categories: Json;
+        }[];
+      };
+      find_nearby_jobs: {
+        Args: { p_radius_m?: number | null; p_limit?: number };
+        Returns: {
+          id: string;
+          title: string;
+          description: string;
+          address_text: string | null;
+          budget_min: number | null;
+          budget_max: number | null;
+          urgency: Urgency;
+          scheduled_date: string | null;
+          category_name: string | null;
+          category_icon: string | null;
+          lat: number;
+          lng: number;
+          distance_m: number;
+          created_at: string;
         }[];
       };
     };

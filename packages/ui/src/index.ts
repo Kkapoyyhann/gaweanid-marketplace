@@ -6,6 +6,9 @@ export * from './lib/utils';
 // Primitives
 export { Button, buttonVariants, type ButtonProps } from './components/button';
 export { Input, type InputProps } from './components/input';
+export { Textarea, type TextareaProps } from './components/textarea';
+export { Switch, type SwitchProps } from './components/switch';
+export { AlertDialog, type AlertDialogProps } from './components/dialog';
 export {
   Card,
   CardHeader,
@@ -19,6 +22,8 @@ export { Avatar, type AvatarProps } from './components/avatar';
 
 // GaweanID-specific
 export { RatingStars, type RatingStarsProps } from './components/rating-stars';
+export { StarRating, type StarRatingProps } from './components/star-rating';
+export { ReviewBadge, type ReviewBadgeProps } from './components/review-badge';
 export { CategoryBadge, type CategoryBadgeProps } from './components/category-badge';
 export {
   StatusBadge,
@@ -28,3 +33,9 @@ export {
 export { PriceDisplay, type PriceDisplayProps } from './components/price-display';
 export { DistanceBadge, type DistanceBadgeProps } from './components/distance-badge';
 export { LocationPicker, type LocationPickerProps } from './components/location-picker';
+export {
+  UrgencyBadge,
+  type UrgencyBadgeProps,
+  type UrgencyValue,
+} from './components/urgency-badge';
+export { JobCard, type JobCardProps, type JobCardJob } from './components/job-card';
