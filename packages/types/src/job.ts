@@ -99,22 +99,20 @@ export interface JobListResponse {
   nextCursor: string | null;
 }
 
-/**
- * Body for `PATCH /api/jobs/[id]/status` (T20). The server validates the
- * transition with `validateTransition()` against the caller's role.
- */
-export const StatusTransitionInputSchema = z.object({
+/** Status transition request (T19, PATCH /api/jobs/[id]/status). */
+export const JobStatusChangeSchema = z.object({
   status: JobStatusSchema,
+  note: z.string().max(300).optional(),
 });
-export type StatusTransitionInput = z.infer<typeof StatusTransitionInputSchema>;
+export type JobStatusChange = z.infer<typeof JobStatusChangeSchema>;
 
-/** One entry in a job's status timeline (`GET /api/jobs/[id]/status-log`). */
-export interface StatusLogEntry {
+/** A single job status-log entry (T19). */
+export interface JobStatusLogEntry {
   id: string;
+  job_id: string;
   from_status: JobStatus | null;
   to_status: JobStatus;
   changed_by: string | null;
-  changed_by_name: string | null;
   note: string | null;
   created_at: string;
 }

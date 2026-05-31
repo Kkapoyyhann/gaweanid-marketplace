@@ -1,48 +1,26 @@
-import { NearbyJobsQuerySchema, type NearbyJob, type NearbyJobsResponse } from '@gaweanid/types';
-
 import { requireRole } from '@/lib/auth/server';
 import { fail, ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-export const dynamic = 'force-dynamic';
-export const runtime = 'nodejs';
-
 /**
- * GET /api/matches/nearby — open jobs within the calling worker's service
- * radius, nearest first (T21 dashboard). Distance is computed in PostGIS via
- * the find_nearby_jobs RPC; the worker's location + radius come from their
- * worker_profile. Optional `radius_m` overrides the stored radius.
+ * GET /api/matches/nearby — open jobs within the current worker's service
+ * radius (T21). Optional ?category=<uuid> filter. Sorted by distance asc.
  */
 export async function GET(req: Request) {
   try {
-    const user = await requireRole('WORKER');
-
+    await requireRole('WORKER');
     const url = new URL(req.url);
-    const { radius_m, limit } = NearbyJobsQuerySchema.parse(
-      Object.fromEntries(url.searchParams)
-    );
+    const category = url.searchParams.get('category');
 
     const supabase = await getServerSupabase();
-
-    const { data, error } = await supabase.rpc('find_nearby_jobs', {
-      p_radius_m: radius_m ?? null,
-      p_limit: limit,
+    const { data, error } = await supabase.rpc('nearby_jobs_for_worker', {
+      p_category: category ?? null,
+      p_limit: 20,
     });
 
     if (error) return fail(400, 'Gagal memuat pekerjaan terdekat', error.message);
 
-    const jobs = (data ?? []) as NearbyJob[];
-
-    const { data: profile } = await supabase
-      .from('worker_profiles')
-      .select('service_radius_km')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    const effectiveRadius = radius_m ?? (profile?.service_radius_km ?? 5) * 1000;
-
-    const payload: NearbyJobsResponse = { data: jobs, radius_m: effectiveRadius };
-    return ok(payload);
+    return ok({ data: data ?? [] });
   } catch (err) {
     return toErrorResponse(err);
   }

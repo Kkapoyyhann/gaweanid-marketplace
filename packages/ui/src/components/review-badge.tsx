@@ -12,30 +12,30 @@ export interface ReviewBadgeProps {
 }
 
 /**
- * Compact reputation badge — "⭐ 4.5 (23)" — for job cards, applicant cards,
- * etc. Shows a "Baru" (new) label when there are fewer than 3 reviews so a
- * single 5-star review doesn't read as an established reputation.
+ * Compact rating badge: ⭐ 4.5 (23). Shows "Baru" when count < 3.
+ * For use in job cards, applicant cards, profiles.
  */
 export function ReviewBadge({ rating, count, className }: ReviewBadgeProps) {
-  const isNew = count < 3;
+  if (count < 3) {
+    return (
+      <span
+        className={cn('inline-flex items-center gap-1 text-xs text-muted-foreground', className)}
+        data-testid="review-badge"
+      >
+        <Star className="h-3 w-3" aria-hidden="true" />
+        Baru
+      </span>
+    );
+  }
 
   return (
     <span
-      className={cn(
-        'inline-flex items-center gap-1 text-xs font-medium text-foreground',
-        className
-      )}
+      className={cn('inline-flex items-center gap-1 text-xs font-medium', className)}
       data-testid="review-badge"
     >
-      <Star size={14} className="fill-accent text-accent" aria-hidden="true" />
-      {isNew ? (
-        <span className="text-muted-foreground">Baru</span>
-      ) : (
-        <>
-          <span>{rating.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-          <span className="text-muted-foreground">({count})</span>
-        </>
-      )}
+      <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
+      {rating.toLocaleString('id-ID', { maximumFractionDigits: 1 })}
+      <span className="text-muted-foreground">({count})</span>
     </span>
   );
 }

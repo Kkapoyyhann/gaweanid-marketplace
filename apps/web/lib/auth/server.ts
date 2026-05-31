@@ -92,6 +92,19 @@ export async function requireRole(
   return user;
 }
 
+/**
+ * Require an ADMIN user in an API route. Throws AuthError(401/403) so it maps
+ * to a JSON error via toErrorResponse() — unlike requireAdmin() below, which
+ * redirects and is meant for Server Components/pages.
+ */
+export async function requireAdminApi(client?: SupabaseServerClient): Promise<AuthedUser> {
+  const user = await requireAuth(client);
+  if (user.role !== ('ADMIN' satisfies UserRole)) {
+    throw new AuthError(403, 'Admin access required');
+  }
+  return user;
+}
+
 // ─────────────────────────────────────────────────────────────
 // T9 contract helpers (used by middleware, auth actions, dashboard
 // layout/pages, and the profiles/workers APIs). Additive — these sit

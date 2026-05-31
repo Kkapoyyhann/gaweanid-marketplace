@@ -1,82 +1,53 @@
-import {
-  StatusTransitionInputSchema,
-  validateTransition,
-  type JobListItem,
-} from '@gaweanid/types';
-import type { UserRole } from '@gaweanid/db';
+import { JobStatusChangeSchema } from '@gaweanid/types';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, readJson, toErrorResponse } from '@/lib/api/response';
+import { failFromPgError } from '@/lib/api/pg-error';
 import { getServerSupabase } from '@/lib/supabase/server';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-type Actor = UserRole | 'SYSTEM';
-
 /**
- * PATCH /api/jobs/[id]/status — Advance a job through its lifecycle (T20).
+ * PATCH /api/jobs/[id]/status — Apply a job status transition (T19).
  *
- * The actor is derived from the caller's relationship to the job (owner →
- * CLIENT, assigned worker → WORKER, admin → ADMIN), then the transition is
- * checked against the T19 state machine. The DB trigger records the change in
- * job_status_log. Assigning a worker stays in the accept-application endpoint.
+ * Body: { status: JobStatus, note?: string }
+ * The change_job_status() RPC validates participant + transition + role
+ * server-side and logs the change atomically in job_status_log.
  */
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
-    const user = await requireAuth();
+    await requireAuth();
+
     const body = await readJson(req);
-    const { status: nextStatus } = StatusTransitionInputSchema.parse(body);
+    const { status, note } = JobStatusChangeSchema.parse(body);
 
     const supabase = await getServerSupabase();
 
-    const { data: job, error: fetchError } = await supabase
-      .from('jobs')
-      .select('id, client_id, assigned_worker_id, status')
-      .eq('id', id)
-      .maybeSingle();
-
-    if (fetchError) return fail(400, 'Gagal memuat pekerjaan', fetchError.message);
-    if (!job) return fail(404, 'Pekerjaan tidak ditemukan');
-
-    if (nextStatus === 'assigned') {
-      return fail(409, 'Gunakan proses terima pelamar untuk menetapkan pekerja');
+    // Friendly special case: a participant trying to cancel a job that is
+    // already in progress (only ADMIN may cancel in_progress).
+    if (status === 'cancelled') {
+      const { data: job } = await supabase
+        .from('jobs')
+        .select('status')
+        .eq('id', id)
+        .maybeSingle<{ status: string }>();
+      if (job?.status === 'in_progress') {
+        return fail(400, 'Tidak dapat membatalkan pekerjaan yang sedang berlangsung');
+      }
     }
 
-    let actor: Actor;
-    if (user.role === 'ADMIN') {
-      actor = 'ADMIN';
-    } else if (user.id === job.client_id) {
-      actor = 'CLIENT';
-    } else if (user.id === job.assigned_worker_id) {
-      actor = 'WORKER';
-    } else {
-      return fail(403, 'Anda bukan peserta pekerjaan ini');
-    }
+    const { data, error } = await supabase.rpc('change_job_status', {
+      p_job_id: id,
+      p_to: status,
+      p_note: note ?? null,
+    });
 
-    const check = validateTransition(job.status, nextStatus, actor);
-    if (!check.valid) {
-      return fail(409, check.error ?? 'Transisi status tidak valid');
-    }
+    if (error) return failFromPgError(error, 'Gagal mengubah status pekerjaan');
 
-    const { error: updateError } = await supabase
-      .from('jobs')
-      .update({ status: nextStatus })
-      .eq('id', id);
-
-    if (updateError) return fail(400, 'Gagal memperbarui status', updateError.message);
-
-    const { data: updated, error: readError } = await supabase
-      .from('jobs_with_coords')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (readError || !updated) return fail(500, 'Gagal membaca pekerjaan', readError?.message);
-
-    return ok(updated as JobListItem);
+    return ok({ id, status: data });
   } catch (err) {
     return toErrorResponse(err);
   }
