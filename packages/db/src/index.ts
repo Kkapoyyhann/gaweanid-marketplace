@@ -35,6 +35,9 @@ export type Transaction = Tables['transactions']['Row'];
 export type PaymentMethodRow = Tables['payment_methods']['Row'];
 export type Organization = Tables['organizations']['Row'];
 export type OrgMember = Tables['org_members']['Row'];
+export type Notification = Tables['notifications']['Row'];
+export type PushSubscription = Tables['push_subscriptions']['Row'];
+export type PayrollRecord = Tables['payroll_records']['Row'];
 export type Shift = Tables['shifts']['Row'];
 export type AttendanceLog = Tables['attendance_logs']['Row'];
 

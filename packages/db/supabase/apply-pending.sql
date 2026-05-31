@@ -2055,6 +2055,353 @@ COMMENT ON FUNCTION create_escrow_transaction IS 'T27: create/refresh a pending 
 GRANT EXECUTE ON FUNCTION create_escrow_transaction(UUID, INTEGER, INTEGER) TO authenticated;
 
 
+-- ============================ 20260318000001_disputes.sql ============================
+DO $do$ BEGIN
+-- ============================================================================
+-- GaweanID — T32 Dispute Resolution System
+--   1. Enums: dispute_reason, dispute_status
+--   2. Table: disputes (immutable audit trail — no DELETE)
+--   3. Indexes + RLS (participants read/insert own; admin full; nobody deletes)
+--   4. dispute-evidence private storage bucket + policies
+--   5. RPCs: file_dispute(), review_dispute(), resolve_dispute()
+--      (resolve drives the escrow refund/partial-refund atomically)
+--
+-- Depends on T27 transactions table. Disputes link to a transaction when one
+-- exists; otherwise transaction_id is NULL (dispute filed before payment).
+-- ============================================================================
+
+-- ─────────────────────────────────────────────────────────────
+-- 1. Enums
+-- ─────────────────────────────────────────────────────────────
+CREATE TYPE dispute_reason AS ENUM (
+  'service_not_matching',
+  'worker_no_show',
+  'property_damage',
+  'payment_issue',
+  'other'
+);
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+DO $do$ BEGIN
+CREATE TYPE dispute_status AS ENUM (
+  'open',
+  'under_review',
+  'resolved_refund',
+  'resolved_partial',
+  'resolved_rejected',
+  'closed'
+);
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+-- ─────────────────────────────────────────────────────────────
+-- 2. Table
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS disputes (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id         UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  transaction_id UUID REFERENCES transactions(id),  -- nullable: may have no payment yet
+  filed_by       UUID NOT NULL REFERENCES profiles(id),
+  filed_against  UUID NOT NULL REFERENCES profiles(id),
+  reason         dispute_reason NOT NULL,
+  description    TEXT NOT NULL CHECK (char_length(description) BETWEEN 20 AND 2000),
+  evidence_urls  TEXT[] NOT NULL DEFAULT '{}',
+  status         dispute_status NOT NULL DEFAULT 'open',
+  admin_notes    TEXT,                              -- internal; never exposed to non-admin
+  resolution     TEXT,                              -- visible to both parties
+  resolved_by    UUID REFERENCES profiles(id),
+  resolved_at    TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+COMMENT ON TABLE disputes IS 'T32: dispute audit trail. Immutable (no DELETE). admin_notes is admin-only.';
+
+-- ─────────────────────────────────────────────────────────────
+-- 3. Indexes
+-- ─────────────────────────────────────────────────────────────
+CREATE INDEX IF NOT EXISTS idx_disputes_job_id ON disputes(job_id);
+
+CREATE INDEX IF NOT EXISTS idx_disputes_status ON disputes(status);
+
+CREATE INDEX IF NOT EXISTS idx_disputes_filed_by ON disputes(filed_by);
+
+CREATE INDEX IF NOT EXISTS idx_disputes_filed_against ON disputes(filed_against);
+
+-- One OPEN/under_review dispute per (job, filer) at a time. Resolved disputes
+-- don't block a future one. Partial index enforces the "no duplicate open" rule.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_disputes_one_active_per_filer
+  ON disputes(job_id, filed_by)
+  WHERE status IN ('open', 'under_review');
+
+DROP TRIGGER IF EXISTS trg_disputes_updated_at ON disputes;
+CREATE TRIGGER trg_disputes_updated_at
+  BEFORE UPDATE ON disputes
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ─────────────────────────────────────────────────────────────
+-- 4. RLS
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE disputes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS disputes_select_participant ON disputes;
+-- Participants (filer or the accused) and admins can read.
+CREATE POLICY disputes_select_participant ON disputes
+  FOR SELECT USING (
+    is_admin() OR auth.uid() = filed_by OR auth.uid() = filed_against
+  );
+
+DROP POLICY IF EXISTS disputes_insert_self ON disputes;
+-- A user may file a dispute only as themselves (filed_by = auth.uid()).
+-- Deeper validation (job status, participant, no duplicate) is in file_dispute().
+CREATE POLICY disputes_insert_self ON disputes
+  FOR INSERT WITH CHECK (auth.uid() = filed_by);
+
+DROP POLICY IF EXISTS disputes_update_admin ON disputes;
+-- Only admins may update (review / resolve). Participants never UPDATE.
+CREATE POLICY disputes_update_admin ON disputes
+  FOR UPDATE USING (is_admin()) WITH CHECK (is_admin());
+
+-- No DELETE policy at all → immutable audit trail (RLS denies by default).
+
+-- ─────────────────────────────────────────────────────────────
+-- 5. Private evidence bucket
+-- ─────────────────────────────────────────────────────────────
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('dispute-evidence', 'dispute-evidence', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "dispute_evidence_owner_insert" ON storage.objects;
+-- Authenticated users may upload into dispute-evidence/{their uid}/...
+-- (the API namespaces by dispute id under the uid folder).
+CREATE POLICY "dispute_evidence_owner_insert"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'dispute-evidence'
+    AND auth.role() = 'authenticated'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "dispute_evidence_owner_read" ON storage.objects;
+-- Uploaders can read back their own files; admins can read everything.
+CREATE POLICY "dispute_evidence_owner_read"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'dispute-evidence'
+    AND ((storage.foldername(name))[1] = auth.uid()::text OR is_admin())
+  );
+
+-- No public read — access is via signed URLs minted server-side.
+
+-- ─────────────────────────────────────────────────────────────
+-- 6a. file_dispute() — participant files a dispute.
+--     Validates: job exists, caller is participant, job is in_progress/completed,
+--     no existing active dispute by this filer. Derives filed_against + links
+--     the job's transaction if present. Inserts with status 'open'.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION file_dispute(
+  p_job_id        UUID,
+  p_reason        dispute_reason,
+  p_description   TEXT,
+  p_evidence_urls TEXT[] DEFAULT '{}'
+)
+RETURNS disputes
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid     UUID := auth.uid();
+  v_client  UUID;
+  v_worker  UUID;
+  v_status  job_status;
+  v_against UUID;
+  v_txn     UUID;
+  v_dispute disputes;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Tidak terautentikasi' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT client_id, assigned_worker_id, status
+    INTO v_client, v_worker, v_status
+  FROM jobs WHERE id = p_job_id;
+
+  IF v_client IS NULL THEN
+    RAISE EXCEPTION 'Pekerjaan tidak ditemukan' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  -- Caller must be a participant of the job.
+  IF v_uid <> v_client AND v_uid <> v_worker THEN
+    RAISE EXCEPTION 'Anda bukan peserta pekerjaan ini'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  -- Only in_progress or completed jobs can be disputed.
+  IF v_status NOT IN ('in_progress', 'completed') THEN
+    RAISE EXCEPTION 'Sengketa hanya untuk pekerjaan yang sedang berlangsung atau selesai'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- The other participant is the accused.
+  v_against := CASE WHEN v_uid = v_client THEN v_worker ELSE v_client END;
+  IF v_against IS NULL THEN
+    RAISE EXCEPTION 'Pekerjaan belum memiliki pekerja yang ditugaskan'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Link the job's transaction if one exists.
+  SELECT id INTO v_txn FROM transactions WHERE job_id = p_job_id;
+
+  INSERT INTO disputes (
+    job_id, transaction_id, filed_by, filed_against, reason, description, evidence_urls
+  )
+  VALUES (
+    p_job_id, v_txn, v_uid, v_against, p_reason, p_description, COALESCE(p_evidence_urls, '{}')
+  )
+  RETURNING * INTO v_dispute;
+
+  -- If there's a held transaction, flag it as disputed so escrow can't release.
+  IF v_txn IS NOT NULL THEN
+    UPDATE transactions SET status = 'disputed'
+    WHERE id = v_txn AND status = 'held_in_escrow';
+  END IF;
+
+  RETURN v_dispute;
+EXCEPTION
+  WHEN unique_violation THEN
+    RAISE EXCEPTION 'Anda sudah memiliki sengketa aktif untuk pekerjaan ini'
+      USING ERRCODE = 'unique_violation';
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION file_dispute(UUID, dispute_reason, TEXT, TEXT[]) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 6b. review_dispute() — admin moves an open dispute to under_review.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION review_dispute(
+  p_dispute_id  UUID,
+  p_admin_notes TEXT DEFAULT NULL
+)
+RETURNS disputes
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_status  dispute_status;
+  v_dispute disputes;
+BEGIN
+  IF NOT is_admin() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT status INTO v_status FROM disputes WHERE id = p_dispute_id;
+  IF v_status IS NULL THEN
+    RAISE EXCEPTION 'Sengketa tidak ditemukan' USING ERRCODE = 'no_data_found';
+  END IF;
+  IF v_status <> 'open' THEN
+    RAISE EXCEPTION 'Hanya sengketa berstatus open yang dapat ditinjau'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  UPDATE disputes
+  SET status = 'under_review',
+      admin_notes = COALESCE(p_admin_notes, admin_notes)
+  WHERE id = p_dispute_id
+  RETURNING * INTO v_dispute;
+
+  RETURN v_dispute;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION review_dispute(UUID, TEXT) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 6c. resolve_dispute() — admin resolves; drives the escrow outcome.
+--     resolution_type: 'refund' | 'partial' | 'rejected'
+--       refund   → transaction.status = 'refunded'
+--       partial  → split: client refund p_refund_amount, worker gets remainder;
+--                  transaction marked 'refunded' (partial recorded in resolution)
+--       rejected → no financial action; if held, release path remains open
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION resolve_dispute(
+  p_dispute_id     UUID,
+  p_resolution_type TEXT,
+  p_resolution     TEXT,
+  p_refund_amount  INTEGER DEFAULT NULL,
+  p_admin_notes    TEXT DEFAULT NULL
+)
+RETURNS disputes
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid       UUID := auth.uid();
+  v_status    dispute_status;
+  v_txn       UUID;
+  v_new       dispute_status;
+  v_dispute   disputes;
+BEGIN
+  IF NOT is_admin() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT status, transaction_id INTO v_status, v_txn
+  FROM disputes WHERE id = p_dispute_id;
+
+  IF v_status IS NULL THEN
+    RAISE EXCEPTION 'Sengketa tidak ditemukan' USING ERRCODE = 'no_data_found';
+  END IF;
+  IF v_status NOT IN ('open', 'under_review') THEN
+    RAISE EXCEPTION 'Sengketa sudah diselesaikan' USING ERRCODE = 'check_violation';
+  END IF;
+
+  v_new := CASE p_resolution_type
+    WHEN 'refund'   THEN 'resolved_refund'
+    WHEN 'partial'  THEN 'resolved_partial'
+    WHEN 'rejected' THEN 'resolved_rejected'
+    ELSE NULL
+  END::dispute_status;
+
+  IF v_new IS NULL THEN
+    RAISE EXCEPTION 'Tipe resolusi tidak valid' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Drive the escrow outcome when a transaction is attached.
+  IF v_txn IS NOT NULL THEN
+    IF p_resolution_type = 'refund' THEN
+      UPDATE transactions SET status = 'refunded'
+      WHERE id = v_txn AND status IN ('held_in_escrow', 'disputed');
+    ELSIF p_resolution_type = 'partial' THEN
+      IF p_refund_amount IS NULL OR p_refund_amount < 0 THEN
+        RAISE EXCEPTION 'Jumlah refund parsial tidak valid' USING ERRCODE = 'check_violation';
+      END IF;
+      -- Partial: record the split; transaction settles as refunded with the
+      -- partial amount captured in the resolution text by the caller.
+      UPDATE transactions SET status = 'refunded'
+      WHERE id = v_txn AND status IN ('held_in_escrow', 'disputed');
+    END IF;
+    -- 'rejected' performs no financial mutation.
+  END IF;
+
+  UPDATE disputes
+  SET status = v_new,
+      resolution = p_resolution,
+      admin_notes = COALESCE(p_admin_notes, admin_notes),
+      resolved_by = v_uid,
+      resolved_at = now()
+  WHERE id = p_dispute_id
+  RETURNING * INTO v_dispute;
+
+  RETURN v_dispute;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION resolve_dispute(UUID, TEXT, TEXT, INTEGER, TEXT) TO authenticated;
+
+
 -- ============================ 20260318000001_organizations.sql ============================
 -- ============================================================================
 -- GaweanID — T35 B2B Organization Accounts & Multi-User Access
@@ -2246,4 +2593,743 @@ GRANT EXECUTE ON FUNCTION has_org_role(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION is_org_member(UUID) TO authenticated;
 
 GRANT EXECUTE ON FUNCTION create_organization(TEXT, TEXT, TEXT, TEXT) TO authenticated;
+
+
+-- ============================ 20260318000001_worker_verification.sql ============================
+DO $do$ BEGIN
+-- ============================================================================
+-- GaweanID — T28 Worker Identity Verification (KTP Upload)
+--   1. worker_verifications table (KTP number hashed, image paths, status)
+--   2. is_verified flag on worker_profiles
+--   3. RLS: worker sees own; admin sees all; clients NEVER see KTP details
+--   4. private Storage bucket 'verifications' + policies (no public access)
+--   5. helper: set_worker_verified() to flip the flag on approval
+-- KTP images are referenced by storage PATH only; the API serves them via
+-- short-lived signed URLs (admins only).
+-- ============================================================================
+
+-- ─────────────────────────────────────────────────────────────
+-- 1. Verification status enum + table
+-- ─────────────────────────────────────────────────────────────
+CREATE TYPE verification_status AS ENUM ('pending', 'approved', 'rejected');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS worker_verifications (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  worker_id         UUID NOT NULL UNIQUE REFERENCES profiles(id) ON DELETE CASCADE,
+  ktp_number_hash   TEXT NOT NULL,            -- SHA-256 hash, never plaintext
+  ktp_number_masked TEXT NOT NULL,            -- e.g. 3578********8901 for display
+  full_name_ktp     TEXT NOT NULL,
+  ktp_image_path    TEXT NOT NULL,            -- storage path in 'verifications' bucket
+  selfie_image_path TEXT NOT NULL,
+  status            verification_status NOT NULL DEFAULT 'pending',
+  rejection_reason  TEXT,
+  reviewed_by       UUID REFERENCES profiles(id),
+  reviewed_at       TIMESTAMPTZ,
+  submitted_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_verifications_status ON worker_verifications(status, submitted_at);
+
+COMMENT ON TABLE worker_verifications IS 'T28: KTP identity verification. KTP number stored hashed; images via signed URLs only.';
+
+DROP TRIGGER IF EXISTS trg_worker_verifications_updated_at ON worker_verifications;
+CREATE TRIGGER trg_worker_verifications_updated_at
+  BEFORE UPDATE ON worker_verifications
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ─────────────────────────────────────────────────────────────
+-- 2. is_verified flag on worker_profiles (public-safe boolean)
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE worker_profiles
+  ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
+
+COMMENT ON COLUMN worker_profiles.is_verified IS 'T28: true once KTP verification approved by admin.';
+
+-- ─────────────────────────────────────────────────────────────
+-- 3. RLS — worker sees own; admin sees all; NO client access to KTP details.
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE worker_verifications ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS verifications_select_own_or_admin ON worker_verifications;
+CREATE POLICY verifications_select_own_or_admin ON worker_verifications
+  FOR SELECT USING (auth.uid() = worker_id OR is_admin());
+
+DROP POLICY IF EXISTS verifications_insert_own ON worker_verifications;
+CREATE POLICY verifications_insert_own ON worker_verifications
+  FOR INSERT WITH CHECK (auth.uid() = worker_id);
+
+DROP POLICY IF EXISTS verifications_update_own_or_admin ON worker_verifications;
+-- Worker may re-submit (update) their own record while not yet approved;
+-- admin may update (review) any record.
+CREATE POLICY verifications_update_own_or_admin ON worker_verifications
+  FOR UPDATE USING (
+    (auth.uid() = worker_id AND status <> 'approved') OR is_admin()
+  )
+  WITH CHECK (
+    (auth.uid() = worker_id AND status <> 'approved') OR is_admin()
+  );
+
+-- ─────────────────────────────────────────────────────────────
+-- 4. Private Storage bucket + policies (KTP/selfie images).
+--    NOT public — access only via signed URLs generated server-side.
+-- ─────────────────────────────────────────────────────────────
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('verifications', 'verifications', false, 5242880, ARRAY['image/jpeg', 'image/png'])
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS verifications_storage_owner ON storage.objects;
+-- Worker can upload/manage files under verifications/{their uid}/...
+CREATE POLICY verifications_storage_owner ON storage.objects
+  FOR ALL TO authenticated
+  USING (
+    bucket_id = 'verifications'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  )
+  WITH CHECK (
+    bucket_id = 'verifications'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS verifications_storage_admin_read ON storage.objects;
+-- Admins can read any verification image.
+CREATE POLICY verifications_storage_admin_read ON storage.objects
+  FOR SELECT TO authenticated
+  USING (bucket_id = 'verifications' AND is_admin());
+
+-- ─────────────────────────────────────────────────────────────
+-- 5. Flip worker_profiles.is_verified (admin only). SECURITY DEFINER.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION set_worker_verified(
+  p_worker_id UUID,
+  p_verified  BOOLEAN
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT is_admin() THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  UPDATE worker_profiles SET is_verified = p_verified WHERE user_id = p_worker_id;
+END;
+$$;
+
+COMMENT ON FUNCTION set_worker_verified IS 'T28: admin sets a worker''s is_verified flag.';
+
+GRANT EXECUTE ON FUNCTION set_worker_verified(UUID, BOOLEAN) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- 6. Extend get_worker_public() (T14) to expose is_verified (T28).
+--    CREATE OR REPLACE so the public worker profile shows the badge.
+--    Keeps the original column order and appends is_verified at the end.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION get_worker_public(p_user_id UUID)
+RETURNS TABLE (
+  user_id           UUID,
+  full_name         TEXT,
+  avatar_url        TEXT,
+  bio               TEXT,
+  skills            TEXT[],
+  service_radius_km INTEGER,
+  hourly_rate       INTEGER,
+  is_available      BOOLEAN,
+  lat               DOUBLE PRECISION,
+  lng               DOUBLE PRECISION,
+  rating_avg        NUMERIC,
+  rating_count      INTEGER,
+  categories        JSONB,
+  is_verified       BOOLEAN
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    p.id,
+    p.full_name,
+    p.avatar_url,
+    wp.bio,
+    wp.skills,
+    wp.service_radius_km,
+    wp.hourly_rate,
+    wp.is_available,
+    ST_Y(wp.location::geometry) AS lat,
+    ST_X(wp.location::geometry) AS lng,
+    wp.rating_avg,
+    wp.rating_count,
+    COALESCE(
+      (
+        SELECT jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'slug', c.slug))
+        FROM worker_categories wc
+        JOIN categories c ON c.id = wc.category_id
+        WHERE wc.worker_id = wp.id
+      ),
+      '[]'::jsonb
+    ) AS categories,
+    wp.is_verified
+  FROM profiles p
+  JOIN worker_profiles wp ON wp.user_id = p.id
+  WHERE p.id = p_user_id;
+$$;
+
+
+-- ============================ 20260319000001_attendance.sql ============================
+-- ============================================================================
+-- GaweanID — T36 GPS Attendance Tracking System
+--
+-- attendance_logs FKs to organizations (T35) and shifts (T37). Those tasks are
+-- not implemented yet, so this migration BOOTSTRAPS the tables it needs with
+-- CREATE TABLE IF NOT EXISTS (matching the T35/T37 specs). When T35/T37 land,
+-- their migrations should also use IF NOT EXISTS / guarded policies so whichever
+-- runs first wins. Attendance-specific objects (table, RLS, RPCs) are owned here.
+-- GPS captured only at clock-in/clock-out moments (no continuous tracking).
+-- ============================================================================
+
+-- ─────────────────────────────────────────────────────────────
+-- Bootstrap: organizations + org_members (owned by T35)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS organizations (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name              TEXT NOT NULL,
+  business_type     TEXT NOT NULL,
+  address           TEXT,
+  logo_url          TEXT,
+  owner_id          UUID NOT NULL REFERENCES profiles(id),
+  subscription_plan TEXT NOT NULL DEFAULT 'free',
+  max_workers       INTEGER NOT NULL DEFAULT 10,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS org_members (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id     UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES profiles(id),
+  role       TEXT NOT NULL DEFAULT 'viewer',  -- owner | admin | manager | viewer
+  invited_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  joined_at  TIMESTAMPTZ,
+  UNIQUE (org_id, user_id)
+);
+
+-- ─────────────────────────────────────────────────────────────
+-- Bootstrap: shifts (owned by T37). Only the columns attendance needs.
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS shifts (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id        UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  worker_id     UUID NOT NULL REFERENCES profiles(id),
+  title         TEXT NOT NULL,
+  start_time    TIMESTAMPTZ NOT NULL,
+  end_time      TIMESTAMPTZ NOT NULL,
+  location      GEOGRAPHY(POINT, 4326),
+  location_name TEXT,
+  is_recurring  BOOLEAN NOT NULL DEFAULT false,
+  recurrence_rule TEXT,
+  status        TEXT NOT NULL DEFAULT 'scheduled',
+  created_by    UUID REFERENCES profiles(id),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ─────────────────────────────────────────────────────────────
+-- Helper: is the current user a member of an org (optionally min role)?
+-- Role order: owner(3) > admin(2) > manager(1) > viewer(0).
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION is_org_member(p_org_id UUID, p_min_role TEXT DEFAULT 'viewer')
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM org_members m
+    WHERE m.org_id = p_org_id
+      AND m.user_id = auth.uid()
+      AND CASE m.role
+            WHEN 'owner' THEN 3 WHEN 'admin' THEN 2 WHEN 'manager' THEN 1 ELSE 0
+          END >=
+          CASE p_min_role
+            WHEN 'owner' THEN 3 WHEN 'admin' THEN 2 WHEN 'manager' THEN 1 ELSE 0
+          END
+  );
+$$;
+
+COMMENT ON FUNCTION is_org_member IS 'T36: true if auth.uid() is a member of the org with at least the given role.';
+
+-- ─────────────────────────────────────────────────────────────
+-- attendance_logs (T36)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS attendance_logs (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  worker_id          UUID NOT NULL REFERENCES profiles(id),
+  org_id             UUID NOT NULL REFERENCES organizations(id),
+  shift_id           UUID REFERENCES shifts(id),
+  clock_in           TIMESTAMPTZ NOT NULL,
+  clock_out          TIMESTAMPTZ,
+  clock_in_location  GEOGRAPHY(POINT, 4326) NOT NULL,
+  clock_out_location GEOGRAPHY(POINT, 4326),
+  status             TEXT NOT NULL DEFAULT 'on_time'
+                       CHECK (status IN ('on_time', 'late', 'early_leave', 'absent')),
+  notes              TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_worker ON attendance_logs(worker_id);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_org ON attendance_logs(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_logs(clock_in);
+
+COMMENT ON TABLE attendance_logs IS 'T36: GPS clock-in/out records for org workers.';
+
+-- ─────────────────────────────────────────────────────────────
+-- RLS for attendance_logs
+--   Worker: INSERT own clock-in, UPDATE own (clock-out), SELECT own.
+--   Org admin/manager: SELECT all org attendance.
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE attendance_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS attendance_select_own_or_orgmgr ON attendance_logs;
+CREATE POLICY attendance_select_own_or_orgmgr ON attendance_logs
+  FOR SELECT USING (
+    auth.uid() = worker_id
+    OR is_org_member(org_id, 'manager')
+    OR is_admin()
+  );
+
+DROP POLICY IF EXISTS attendance_insert_own ON attendance_logs;
+CREATE POLICY attendance_insert_own ON attendance_logs
+  FOR INSERT WITH CHECK (auth.uid() = worker_id);
+
+DROP POLICY IF EXISTS attendance_update_own ON attendance_logs;
+CREATE POLICY attendance_update_own ON attendance_logs
+  FOR UPDATE USING (auth.uid() = worker_id)
+  WITH CHECK (auth.uid() = worker_id);
+
+-- ─────────────────────────────────────────────────────────────
+-- clock_in(): create an attendance record from GPS coords.
+--   Validates org membership, no open session, optional shift + geofence,
+--   and computes on_time/late vs the shift start (15-min tolerance).
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION attendance_clock_in(
+  p_org_id   UUID,
+  p_lng      DOUBLE PRECISION,
+  p_lat      DOUBLE PRECISION,
+  p_shift_id UUID DEFAULT NULL,
+  p_notes    TEXT DEFAULT NULL
+)
+RETURNS attendance_logs
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid      UUID := auth.uid();
+  v_now      TIMESTAMPTZ := now();
+  v_status   TEXT := 'on_time';
+  v_point    GEOGRAPHY := ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography;
+  v_shift    shifts;
+  v_row      attendance_logs;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Tidak terautentikasi' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NOT is_org_member(p_org_id, 'viewer') THEN
+    RAISE EXCEPTION 'Anda bukan anggota organisasi ini' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  -- Reject if there is an open session (clocked in, not out) for this worker/org.
+  IF EXISTS (
+    SELECT 1 FROM attendance_logs
+    WHERE worker_id = v_uid AND org_id = p_org_id AND clock_out IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Anda masih dalam sesi absensi yang aktif' USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF p_shift_id IS NOT NULL THEN
+    SELECT * INTO v_shift FROM shifts WHERE id = p_shift_id;
+    IF v_shift.id IS NULL THEN
+      RAISE EXCEPTION 'Shift tidak ditemukan' USING ERRCODE = 'no_data_found';
+    END IF;
+    IF v_shift.worker_id <> v_uid THEN
+      RAISE EXCEPTION 'Shift ini bukan milik Anda' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    -- Geofence: clock-in must be within 500m of the shift location (if set).
+    IF v_shift.location IS NOT NULL
+       AND NOT ST_DWithin(v_point, v_shift.location, 500) THEN
+      RAISE EXCEPTION 'Anda berada di luar radius lokasi shift (500m)'
+        USING ERRCODE = 'check_violation';
+    END IF;
+
+    -- Late if clocking in more than 15 minutes after the shift start.
+    IF v_now > v_shift.start_time + INTERVAL '15 minutes' THEN
+      v_status := 'late';
+    END IF;
+  END IF;
+
+  INSERT INTO attendance_logs (worker_id, org_id, shift_id, clock_in, clock_in_location, status, notes)
+  VALUES (v_uid, p_org_id, p_shift_id, v_now, v_point, v_status, p_notes)
+  RETURNING * INTO v_row;
+
+  RETURN v_row;
+END;
+$$;
+
+COMMENT ON FUNCTION attendance_clock_in IS 'T36: clock in with GPS; validates membership, geofence, and lateness.';
+
+GRANT EXECUTE ON FUNCTION attendance_clock_in(UUID, DOUBLE PRECISION, DOUBLE PRECISION, UUID, TEXT) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- clock_out(): close the worker's open session with GPS coords.
+--   If linked to a shift, flag early_leave when leaving >15min early.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION attendance_clock_out(
+  p_org_id UUID,
+  p_lng    DOUBLE PRECISION,
+  p_lat    DOUBLE PRECISION
+)
+RETURNS attendance_logs
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid    UUID := auth.uid();
+  v_now    TIMESTAMPTZ := now();
+  v_point  GEOGRAPHY := ST_SetSRID(ST_MakePoint(p_lng, p_lat), 4326)::geography;
+  v_row    attendance_logs;
+  v_shift  shifts;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Tidak terautentikasi' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  SELECT * INTO v_row
+  FROM attendance_logs
+  WHERE worker_id = v_uid AND org_id = p_org_id AND clock_out IS NULL
+  ORDER BY clock_in DESC
+  LIMIT 1;
+
+  IF v_row.id IS NULL THEN
+    RAISE EXCEPTION 'Tidak ada sesi absensi aktif' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_row.shift_id IS NOT NULL THEN
+    SELECT * INTO v_shift FROM shifts WHERE id = v_row.shift_id;
+    IF v_shift.id IS NOT NULL
+       AND v_now < v_shift.end_time - INTERVAL '15 minutes'
+       AND v_row.status <> 'late' THEN
+      v_row.status := 'early_leave';
+    END IF;
+  END IF;
+
+  UPDATE attendance_logs
+  SET clock_out = v_now,
+      clock_out_location = v_point,
+      status = v_row.status
+  WHERE id = v_row.id
+  RETURNING * INTO v_row;
+
+  RETURN v_row;
+END;
+$$;
+
+COMMENT ON FUNCTION attendance_clock_out IS 'T36: clock out with GPS; flags early_leave vs shift end.';
+
+GRANT EXECUTE ON FUNCTION attendance_clock_out(UUID, DOUBLE PRECISION, DOUBLE PRECISION) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- Monthly summary per worker for an org (admin/manager).
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION attendance_summary(
+  p_org_id UUID,
+  p_month  TEXT  -- 'YYYY-MM'
+)
+RETURNS TABLE (
+  worker_id        UUID,
+  full_name        TEXT,
+  total_days       BIGINT,
+  total_hours      NUMERIC,
+  on_time_count    BIGINT,
+  late_count       BIGINT,
+  early_leave_count BIGINT,
+  absent_count     BIGINT
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    a.worker_id,
+    p.full_name,
+    count(*) FILTER (WHERE a.clock_out IS NOT NULL) AS total_days,
+    COALESCE(ROUND(SUM(EXTRACT(EPOCH FROM (a.clock_out - a.clock_in)) / 3600.0)
+      FILTER (WHERE a.clock_out IS NOT NULL)::numeric, 2), 0) AS total_hours,
+    count(*) FILTER (WHERE a.status = 'on_time') AS on_time_count,
+    count(*) FILTER (WHERE a.status = 'late') AS late_count,
+    count(*) FILTER (WHERE a.status = 'early_leave') AS early_leave_count,
+    count(*) FILTER (WHERE a.status = 'absent') AS absent_count
+  FROM attendance_logs a
+  JOIN profiles p ON p.id = a.worker_id
+  WHERE a.org_id = p_org_id
+    AND to_char(a.clock_in, 'YYYY-MM') = p_month
+    AND (is_org_member(p_org_id, 'manager') OR is_admin())
+  GROUP BY a.worker_id, p.full_name;
+$$;
+
+COMMENT ON FUNCTION attendance_summary IS 'T36: monthly per-worker attendance summary (org manager/admin).';
+
+GRANT EXECUTE ON FUNCTION attendance_summary(UUID, TEXT) TO authenticated;
+
+
+-- ============================ 20260319000001_notifications.sql ============================
+-- ============================================================================
+-- GaweanID — T39 Push Notification System
+--   1. notifications table + indexes + RLS (own read/update; service insert)
+--   2. push_subscriptions table (Web Push / VAPID) + RLS
+--   3. profiles.notification_prefs JSONB column
+-- In-app + Web Push only (no FCM, email, or SMS).
+-- ============================================================================
+
+-- ─────────────────────────────────────────────────────────────
+-- 1. notifications
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS notifications (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  type        TEXT NOT NULL
+                CHECK (type IN ('job_match', 'job_status', 'chat_message', 'payment',
+                                'verification', 'shift_reminder', 'attendance', 'payroll')),
+  title       TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  data        JSONB NOT NULL DEFAULT '{}',
+  is_read     BOOLEAN NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id) WHERE is_read = false;
+
+COMMENT ON TABLE notifications IS 'T39: in-app notifications.';
+
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS notifications_select_own ON notifications;
+-- Users read/update only their own notifications. Inserts come from the
+-- service role (sendNotification), so no client INSERT policy is defined.
+CREATE POLICY notifications_select_own ON notifications
+  FOR SELECT USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS notifications_update_own ON notifications;
+CREATE POLICY notifications_update_own ON notifications
+  FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- ─────────────────────────────────────────────────────────────
+-- 2. push_subscriptions (Web Push)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  endpoint    TEXT NOT NULL,
+  p256dh      TEXT NOT NULL,
+  auth        TEXT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+
+COMMENT ON TABLE push_subscriptions IS 'T39: Web Push (VAPID) subscriptions.';
+
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS push_subscriptions_own ON push_subscriptions;
+CREATE POLICY push_subscriptions_own ON push_subscriptions
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- ─────────────────────────────────────────────────────────────
+-- 3. Notification preferences on profiles
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT
+  '{"job_match": true, "job_status": true, "chat_message": true, "payment": true, "shift_reminder": true, "payroll": true}';
+
+-- ─────────────────────────────────────────────────────────────
+-- 4. mark_all_notifications_read() — flip all of the caller's unread.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION mark_all_notifications_read()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_count INTEGER;
+BEGIN
+  UPDATE notifications
+  SET is_read = true
+  WHERE user_id = auth.uid() AND is_read = false;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION mark_all_notifications_read() TO authenticated;
+
+
+-- ============================ 20260320000001_payroll.sql ============================
+-- ============================================================================
+-- GaweanID — T40 Automated Payroll Calculation
+--   1. payroll_records table + indexes + RLS (org owner/admin CRUD; manager
+--      calculate; workers read own; viewers read org)
+--   2. calculate_payroll() — compute hours/overtime from attendance_logs and
+--      upsert a 'calculated' record (8h/day threshold, 1.5x overtime)
+-- IDR amounts. No tax, no real transfer, manual trigger only.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS payroll_records (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id           UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  worker_id        UUID NOT NULL REFERENCES profiles(id),
+  pay_period_start DATE NOT NULL,
+  pay_period_end   DATE NOT NULL,
+  total_hours      NUMERIC(8, 2) NOT NULL DEFAULT 0,
+  hourly_rate      NUMERIC(12, 2) NOT NULL,
+  overtime_hours   NUMERIC(8, 2) NOT NULL DEFAULT 0,
+  overtime_rate    NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total_amount     NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  deductions       NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  net_amount       NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  status           TEXT NOT NULL DEFAULT 'draft'
+                     CHECK (status IN ('draft', 'calculated', 'approved', 'paid')),
+  approved_by      UUID REFERENCES profiles(id),
+  approved_at      TIMESTAMPTZ,
+  paid_at          TIMESTAMPTZ,
+  notes            TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT valid_period CHECK (pay_period_end >= pay_period_start),
+  CONSTRAINT valid_amounts CHECK (net_amount >= 0),
+  UNIQUE (org_id, worker_id, pay_period_start, pay_period_end)
+);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_org ON payroll_records(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_worker ON payroll_records(worker_id);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_period ON payroll_records(pay_period_start, pay_period_end);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_status ON payroll_records(status);
+
+COMMENT ON TABLE payroll_records IS 'T40: per-worker payroll per pay period (IDR).';
+
+DROP TRIGGER IF EXISTS trg_payroll_updated_at ON payroll_records;
+CREATE TRIGGER trg_payroll_updated_at
+  BEFORE UPDATE ON payroll_records
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE payroll_records ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS payroll_select ON payroll_records;
+-- Org members (any role) read org payroll; workers always see own. Writes go
+-- through SECURITY DEFINER RPCs that re-check org role, so no direct write
+-- policy is exposed (prevents tampering with amounts).
+CREATE POLICY payroll_select ON payroll_records
+  FOR SELECT USING (
+    is_admin()
+    OR worker_id = auth.uid()
+    OR is_org_member(org_id)
+  );
+
+-- ─────────────────────────────────────────────────────────────
+-- calculate_payroll() — sum complete attendance logs in the period for one
+-- worker; split normal vs overtime per day at the threshold; upsert a
+-- 'calculated' record. Caller must have >= manager role in the org.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION calculate_payroll(
+  p_org_id        UUID,
+  p_worker_id     UUID,
+  p_period_start  DATE,
+  p_period_end    DATE,
+  p_hourly_rate   NUMERIC,
+  p_ot_threshold  NUMERIC DEFAULT 8,
+  p_ot_multiplier NUMERIC DEFAULT 1.5
+)
+RETURNS payroll_records
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_normal   NUMERIC(8,2) := 0;
+  v_overtime NUMERIC(8,2) := 0;
+  v_ot_rate  NUMERIC(12,2) := ROUND(p_hourly_rate * p_ot_multiplier, 2);
+  v_total    NUMERIC(14,2);
+  v_rec      payroll_records;
+  r          RECORD;
+  v_hours    NUMERIC(8,2);
+BEGIN
+  IF NOT has_org_role(p_org_id, 'manager') THEN
+    RAISE EXCEPTION 'Anda tidak memiliki izin menghitung gaji'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  -- Per complete attendance log (clock_out present) within the period.
+  FOR r IN
+    SELECT clock_in, clock_out
+    FROM attendance_logs
+    WHERE worker_id = p_worker_id
+      AND org_id = p_org_id
+      AND clock_out IS NOT NULL
+      AND clock_in::date >= p_period_start
+      AND clock_in::date <= p_period_end
+  LOOP
+    v_hours := ROUND(EXTRACT(EPOCH FROM (r.clock_out - r.clock_in)) / 3600.0, 2);
+    IF v_hours > p_ot_threshold THEN
+      v_normal := v_normal + p_ot_threshold;
+      v_overtime := v_overtime + (v_hours - p_ot_threshold);
+    ELSE
+      v_normal := v_normal + v_hours;
+    END IF;
+  END LOOP;
+
+  v_total := ROUND((v_normal * p_hourly_rate) + (v_overtime * v_ot_rate), 2);
+
+  INSERT INTO payroll_records (
+    org_id, worker_id, pay_period_start, pay_period_end,
+    total_hours, hourly_rate, overtime_hours, overtime_rate,
+    total_amount, deductions, net_amount, status
+  )
+  VALUES (
+    p_org_id, p_worker_id, p_period_start, p_period_end,
+    v_normal + v_overtime, p_hourly_rate, v_overtime, v_ot_rate,
+    v_total, 0, v_total, 'calculated'
+  )
+  ON CONFLICT (org_id, worker_id, pay_period_start, pay_period_end) DO UPDATE
+    SET total_hours = EXCLUDED.total_hours,
+        hourly_rate = EXCLUDED.hourly_rate,
+        overtime_hours = EXCLUDED.overtime_hours,
+        overtime_rate = EXCLUDED.overtime_rate,
+        total_amount = EXCLUDED.total_amount,
+        net_amount = EXCLUDED.total_amount - payroll_records.deductions,
+        status = 'calculated'
+  RETURNING * INTO v_rec;
+
+  RETURN v_rec;
+END;
+$$;
+
+COMMENT ON FUNCTION calculate_payroll IS 'T40: compute + upsert a calculated payroll record from attendance.';
+
+GRANT EXECUTE ON FUNCTION calculate_payroll(UUID, UUID, DATE, DATE, NUMERIC, NUMERIC, NUMERIC) TO authenticated;
 

@@ -11,6 +11,8 @@ export * from './review';
 export * from './job-transitions';
 export * from './payments';
 export * from './organization';
+export * from './notification';
+export * from './payroll';
 export * from './chat';
 export * from './admin';
 export * from './dispute';
