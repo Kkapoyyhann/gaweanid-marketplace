@@ -136,6 +136,7 @@ export interface Database {
           scheduled_date: string | null;
           status: JobStatus;
           assigned_worker_id: string | null;
+          org_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -153,6 +154,7 @@ export interface Database {
           scheduled_date?: string | null;
           status?: JobStatus;
           assigned_worker_id?: string | null;
+          org_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -343,6 +345,54 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['payment_methods']['Insert']>;
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          business_type: string;
+          address: string | null;
+          logo_url: string | null;
+          owner_id: string;
+          subscription_plan: string;
+          max_workers: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          business_type: string;
+          address?: string | null;
+          logo_url?: string | null;
+          owner_id: string;
+          subscription_plan?: string;
+          max_workers?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['organizations']['Insert']>;
+        Relationships: [];
+      };
+      org_members: {
+        Row: {
+          id: string;
+          org_id: string;
+          user_id: string;
+          role: string;
+          invited_at: string;
+          joined_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          user_id: string;
+          role?: string;
+          invited_at?: string;
+          joined_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['org_members']['Insert']>;
         Relationships: [];
       };
     };
@@ -565,6 +615,27 @@ export interface Database {
       create_escrow_transaction: {
         Args: { p_job_id: string; p_amount: number; p_fee_percent?: number };
         Returns: Database['public']['Tables']['transactions']['Row'];
+      };
+      create_organization: {
+        Args: {
+          p_name: string;
+          p_business_type: string;
+          p_address?: string | null;
+          p_logo_url?: string | null;
+        };
+        Returns: Database['public']['Tables']['organizations']['Row'];
+      };
+      has_org_role: {
+        Args: { p_org_id: string; p_min_role: string };
+        Returns: boolean;
+      };
+      is_org_member: {
+        Args: { p_org_id: string };
+        Returns: boolean;
+      };
+      org_role_rank: {
+        Args: { p_role: string };
+        Returns: number;
       };
     };
     Enums: {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
+import { OrgAuthError } from '@gaweanid/db/org-auth';
 
 import { AuthError } from '../auth/server';
 
@@ -24,6 +25,9 @@ export function toErrorResponse(err: unknown): NextResponse {
     return fail(400, 'Validasi gagal', err.flatten().fieldErrors);
   }
   if (err instanceof AuthError) {
+    return fail(err.status, err.message);
+  }
+  if (err instanceof OrgAuthError) {
     return fail(err.status, err.message);
   }
   console.error('[api] Unhandled error:', err);

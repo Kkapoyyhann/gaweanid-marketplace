@@ -27,6 +27,8 @@ export type Conversation = Tables['conversations']['Row'];
 export type Message = Tables['messages']['Row'];
 export type Transaction = Tables['transactions']['Row'];
 export type PaymentMethodRow = Tables['payment_methods']['Row'];
+export type Organization = Tables['organizations']['Row'];
+export type OrgMember = Tables['org_members']['Row'];
 
 // Utility join types (Appendix B).
 export type JobWithCategory = Job & { category: Category | null };
