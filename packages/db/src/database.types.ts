@@ -30,6 +30,21 @@ export type ConversationStatus = 'active' | 'archived' | 'closed';
 
 export type MessageType = 'text' | 'system' | 'image';
 
+export type DisputeReason =
+  | 'service_not_matching'
+  | 'worker_no_show'
+  | 'property_damage'
+  | 'payment_issue'
+  | 'other';
+
+export type DisputeStatus =
+  | 'open'
+  | 'under_review'
+  | 'resolved_refund'
+  | 'resolved_partial'
+  | 'resolved_rejected'
+  | 'closed';
+
 export type TransactionStatus =
   | 'pending_payment'
   | 'paid'
@@ -345,6 +360,44 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['payment_methods']['Insert']>;
         Relationships: [];
       };
+      disputes: {
+        Row: {
+          id: string;
+          job_id: string;
+          transaction_id: string | null;
+          filed_by: string;
+          filed_against: string;
+          reason: DisputeReason;
+          description: string;
+          evidence_urls: string[];
+          status: DisputeStatus;
+          admin_notes: string | null;
+          resolution: string | null;
+          resolved_by: string | null;
+          resolved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          transaction_id?: string | null;
+          filed_by: string;
+          filed_against: string;
+          reason: DisputeReason;
+          description: string;
+          evidence_urls?: string[];
+          status?: DisputeStatus;
+          admin_notes?: string | null;
+          resolution?: string | null;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['disputes']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -538,6 +591,29 @@ export interface Database {
       is_conversation_participant: {
         Args: { p_conversation_id: string };
         Returns: boolean;
+      };
+      file_dispute: {
+        Args: {
+          p_job_id: string;
+          p_reason: DisputeReason;
+          p_description: string;
+          p_evidence_urls?: string[];
+        };
+        Returns: Database['public']['Tables']['disputes']['Row'];
+      };
+      review_dispute: {
+        Args: { p_dispute_id: string; p_admin_notes?: string | null };
+        Returns: Database['public']['Tables']['disputes']['Row'];
+      };
+      resolve_dispute: {
+        Args: {
+          p_dispute_id: string;
+          p_resolution_type: string;
+          p_resolution: string;
+          p_refund_amount?: number | null;
+          p_admin_notes?: string | null;
+        };
+        Returns: Database['public']['Tables']['disputes']['Row'];
       };
       seed_set_worker_location: {
         Args: { p_user_id: string; p_lng: number; p_lat: number };
