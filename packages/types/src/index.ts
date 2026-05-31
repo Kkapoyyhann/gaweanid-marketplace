@@ -10,6 +10,7 @@ export * from './matching';
 export * from './review';
 export * from './job-transitions';
 export * from './payments';
+export * from './organization';
 export * from './chat';
 export * from './admin';
 export * from './dispute';
