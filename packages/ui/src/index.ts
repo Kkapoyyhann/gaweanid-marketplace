@@ -19,6 +19,8 @@ export { Avatar, type AvatarProps } from './components/avatar';
 
 // GaweanID-specific
 export { RatingStars, type RatingStarsProps } from './components/rating-stars';
+export { StarRating, type StarRatingProps } from './components/star-rating';
+export { ReviewBadge, type ReviewBadgeProps } from './components/review-badge';
 export { CategoryBadge, type CategoryBadgeProps } from './components/category-badge';
 export {
   StatusBadge,

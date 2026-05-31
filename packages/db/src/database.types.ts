@@ -473,6 +473,25 @@ export interface Database {
         Args: { p_user_id: string; p_lng: number; p_lat: number };
         Returns: undefined;
       };
+      nearby_jobs_for_worker: {
+        Args: { p_category?: string | null; p_limit?: number };
+        Returns: {
+          id: string;
+          title: string;
+          description: string;
+          category_id: string | null;
+          category_name: string | null;
+          budget_min: number | null;
+          budget_max: number | null;
+          urgency: string;
+          created_at: string;
+          distance_m: number;
+        }[];
+      };
+      worker_earnings: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
     };
     Enums: {
       user_role: UserRole;
