@@ -10,6 +10,7 @@ const NAV = [
   { href: '/pengguna', label: 'Pengguna' },
   { href: '/pekerjaan', label: 'Pekerjaan' },
   { href: '/kategori', label: 'Kategori' },
+  { href: '/pengaturan', label: 'Pengaturan' },
 ];
 
 export function Sidebar() {
