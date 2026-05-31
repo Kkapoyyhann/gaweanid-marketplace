@@ -468,6 +468,7 @@ export interface Database {
       is_conversation_participant: {
         Args: { p_conversation_id: string };
         Returns: boolean;
+      };
       seed_set_worker_location: {
         Args: { p_user_id: string; p_lng: number; p_lat: number };
         Returns: undefined;
