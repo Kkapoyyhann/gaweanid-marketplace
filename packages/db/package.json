@@ -9,7 +9,9 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./server": "./src/server.ts",
-    "./types": "./src/database.types.ts"
+    "./types": "./src/database.types.ts",
+    "./escrow": "./src/escrow.ts",
+    "./xendit": "./src/xendit.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
