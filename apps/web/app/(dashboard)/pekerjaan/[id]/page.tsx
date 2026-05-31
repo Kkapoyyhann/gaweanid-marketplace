@@ -17,6 +17,7 @@ import { getProfile } from '@/lib/auth/server';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { ApplicantList } from './_components/applicant-list';
 import { JobActions, type Viewer } from './_components/job-actions';
+import { ReviewForm } from './_components/review-form';
 import { StatusTimeline } from './_components/status-timeline';
 import { Toaster } from './_components/toast';
 
@@ -157,6 +158,11 @@ export default async function JobDetailPage({ params }: PageProps) {
               ) : null}
             </CardContent>
           </Card>
+
+          {/* Review form — client owner, after completion */}
+          {viewer === 'CLIENT_OWNER' && status === 'completed' ? (
+            <ReviewForm jobId={id} categoryName={job.category_name} />
+          ) : null}
 
           {/* Applicant list — client owner, while matching */}
           {viewer === 'CLIENT_OWNER' && (status === 'matching' || status === 'open') ? (
