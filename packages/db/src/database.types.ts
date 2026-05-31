@@ -959,6 +959,7 @@ export interface Database {
           p_ot_multiplier?: number;
         };
         Returns: Database['public']['Tables']['payroll_records']['Row'];
+      };
       detect_shift_conflict: {
         Args: {
           p_worker_id: string;
