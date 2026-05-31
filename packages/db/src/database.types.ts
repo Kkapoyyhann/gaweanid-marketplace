@@ -26,6 +26,8 @@ export type Urgency = 'low' | 'normal' | 'urgent';
 
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
 
+export type VerificationStatus = 'pending' | 'approved' | 'rejected';
+
 export type ConversationStatus = 'active' | 'archived' | 'closed';
 
 export type MessageType = 'text' | 'system' | 'image';
@@ -96,6 +98,7 @@ export interface Database {
           location: unknown | null;
           rating_avg: number;
           rating_count: number;
+          is_verified: boolean;
           created_at: string;
         };
         Insert: {
@@ -109,6 +112,7 @@ export interface Database {
           location?: unknown | null;
           rating_avg?: number;
           rating_count?: number;
+          is_verified?: boolean;
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['worker_profiles']['Insert']>;
@@ -254,6 +258,42 @@ export interface Database {
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['job_status_log']['Insert']>;
+        Relationships: [];
+      };
+      worker_verifications: {
+        Row: {
+          id: string;
+          worker_id: string;
+          ktp_number_hash: string;
+          ktp_number_masked: string;
+          full_name_ktp: string;
+          ktp_image_path: string;
+          selfie_image_path: string;
+          status: VerificationStatus;
+          rejection_reason: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          submitted_at: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          worker_id: string;
+          ktp_number_hash: string;
+          ktp_number_masked: string;
+          full_name_ktp: string;
+          ktp_image_path: string;
+          selfie_image_path: string;
+          status?: VerificationStatus;
+          rejection_reason?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          submitted_at?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['worker_verifications']['Insert']>;
         Relationships: [];
       };
       conversations: {
@@ -495,6 +535,10 @@ export interface Database {
         Args: Record<string, never>;
         Returns: Json;
       };
+      set_worker_verified: {
+        Args: { p_worker_id: string; p_verified: boolean };
+        Returns: undefined;
+      };
       list_jobs: {
         Args: {
           p_category?: string | null;
@@ -646,6 +690,7 @@ export interface Database {
     Enums: {
       user_role: UserRole;
       job_status: JobStatus;
+      verification_status: VerificationStatus;
     };
     CompositeTypes: Record<string, never>;
   };

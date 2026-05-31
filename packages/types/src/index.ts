@@ -13,3 +13,4 @@ export * from './payments';
 export * from './chat';
 export * from './admin';
 export * from './dispute';
+export * from './verification';
