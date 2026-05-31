@@ -16,6 +16,10 @@ export {
   isWithinGeofence,
   calculateAttendanceStatus,
 } from './attendance';
+export { detectShiftConflict } from './shift-conflicts';
+export type { ShiftConflictResult } from './shift-conflicts';
+export { expandRecurrence, parseRecurrence } from './rrule';
+export type { Occurrence } from './rrule';
 
 import type { Database } from './database.types';
 
