@@ -9,6 +9,8 @@ export {
   createServiceRoleClient,
 } from './server';
 export type { SupabaseServerClient, CookieMethods } from './server';
+export { subscribeToConversation, trackTyping } from './realtime';
+export type { TypingState } from './realtime';
 
 import type { Database } from './database.types';
 
@@ -21,6 +23,10 @@ export type Job = Tables['jobs']['Row'];
 export type JobApplication = Tables['job_applications']['Row'];
 export type Review = Tables['reviews']['Row'];
 export type WorkerCategory = Tables['worker_categories']['Row'];
+export type Conversation = Tables['conversations']['Row'];
+export type Message = Tables['messages']['Row'];
+export type Transaction = Tables['transactions']['Row'];
+export type PaymentMethodRow = Tables['payment_methods']['Row'];
 
 // Utility join types (Appendix B).
 export type JobWithCategory = Job & { category: Category | null };

@@ -26,6 +26,20 @@ export type Urgency = 'low' | 'normal' | 'urgent';
 
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
 
+export type ConversationStatus = 'active' | 'archived' | 'closed';
+
+export type MessageType = 'text' | 'system' | 'image';
+
+export type TransactionStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'held_in_escrow'
+  | 'released'
+  | 'refunded'
+  | 'disputed';
+
+export type PaymentMethod = 'bank_transfer' | 'ewallet' | 'qris';
+
 export interface Database {
   public: {
     Tables: {
@@ -227,6 +241,110 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['job_status_log']['Insert']>;
         Relationships: [];
       };
+      conversations: {
+        Row: {
+          id: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          status: ConversationStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          status?: ConversationStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['conversations']['Insert']>;
+        Relationships: [];
+      };
+      messages: {
+        Row: {
+          id: string;
+          conversation_id: string;
+          sender_id: string | null;
+          content: string;
+          message_type: MessageType;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          conversation_id: string;
+          sender_id?: string | null;
+          content: string;
+          message_type?: MessageType;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['messages']['Insert']>;
+        Relationships: [];
+      };
+      transactions: {
+        Row: {
+          id: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          amount: number;
+          platform_fee: number;
+          worker_payout: number;
+          status: TransactionStatus;
+          payment_method: PaymentMethod | null;
+          xendit_invoice_id: string | null;
+          xendit_payment_id: string | null;
+          paid_at: string | null;
+          released_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          amount: number;
+          platform_fee?: number;
+          worker_payout?: number;
+          status?: TransactionStatus;
+          payment_method?: PaymentMethod | null;
+          xendit_invoice_id?: string | null;
+          xendit_payment_id?: string | null;
+          paid_at?: string | null;
+          released_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['transactions']['Insert']>;
+        Relationships: [];
+      };
+      payment_methods: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: PaymentMethod;
+          provider: string;
+          account_number_masked: string;
+          is_default: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: PaymentMethod;
+          provider: string;
+          account_number_masked: string;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['payment_methods']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -408,6 +526,45 @@ export interface Database {
       confirm_job_completion: {
         Args: { p_job_id: string };
         Returns: JobStatus;
+      };
+      get_or_create_conversation: {
+        Args: { p_job_id: string };
+        Returns: Database['public']['Tables']['conversations']['Row'];
+      };
+      mark_conversation_read: {
+        Args: { p_conversation_id: string; p_up_to?: string };
+        Returns: number;
+      };
+      is_conversation_participant: {
+        Args: { p_conversation_id: string };
+        Returns: boolean;
+      };
+      seed_set_worker_location: {
+        Args: { p_user_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
+      };
+      nearby_jobs_for_worker: {
+        Args: { p_category?: string | null; p_limit?: number };
+        Returns: {
+          id: string;
+          title: string;
+          description: string;
+          category_id: string | null;
+          category_name: string | null;
+          budget_min: number | null;
+          budget_max: number | null;
+          urgency: string;
+          created_at: string;
+          distance_m: number;
+        }[];
+      };
+      worker_earnings: {
+        Args: Record<string, never>;
+        Returns: Json;
+      };
+      create_escrow_transaction: {
+        Args: { p_job_id: string; p_amount: number; p_fee_percent?: number };
+        Returns: Database['public']['Tables']['transactions']['Row'];
       };
     };
     Enums: {

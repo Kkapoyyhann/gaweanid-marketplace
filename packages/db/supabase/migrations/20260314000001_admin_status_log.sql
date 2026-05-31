@@ -1,24 +1,18 @@
 -- ============================================================================
 -- GaweanID — T23 Admin support
---   Builds on T19's job_status_log (migration 20260310000002). This migration
---   only ADDS what admin needs — it does NOT recreate the table/index/policy.
---     1. add actor_role column to job_status_log
---     2. admin_force_cancel_job() — override transition rules, log w/ ADMIN actor
---     3. admin_stats() — aggregate counts for the admin dashboard
+--   The job_status_log table + its RLS are created in 20260310000002 (T19),
+--   which now includes actor_role and the insert policy. This migration only
+--   adds the admin RPCs and a defensive actor_role column guard so it works
+--   regardless of which order an existing database applied the migrations.
 -- ============================================================================
 
--- ─────────────────────────────────────────────────────────────
--- 1. actor_role on the existing audit log (T19 created the table).
--- ─────────────────────────────────────────────────────────────
-ALTER TABLE job_status_log
-  ADD COLUMN IF NOT EXISTS actor_role user_role;
-
-COMMENT ON COLUMN job_status_log.actor_role IS 'T23: role of the actor who made the change (e.g. ADMIN for force-cancel).';
+-- Defensive: ensure actor_role exists (no-op if 0002 already added it).
+ALTER TABLE job_status_log ADD COLUMN IF NOT EXISTS actor_role user_role;
+CREATE INDEX IF NOT EXISTS idx_status_log_job ON job_status_log(job_id);
 
 -- ─────────────────────────────────────────────────────────────
--- 2. admin_force_cancel_job() — admin-only override of transition rules.
+-- 3. admin_force_cancel_job() — admin-only override of transition rules.
 --    Cancels any non-terminal job and records the action with actor ADMIN.
---    SECURITY DEFINER (like change_job_status) so it can write the log row.
 -- ─────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION admin_force_cancel_job(
   p_job_id UUID,
@@ -57,7 +51,7 @@ COMMENT ON FUNCTION admin_force_cancel_job IS 'T23: admin override-cancel with a
 GRANT EXECUTE ON FUNCTION admin_force_cancel_job(UUID, TEXT) TO authenticated;
 
 -- ─────────────────────────────────────────────────────────────
--- 3. admin_stats() — dashboard aggregates. Admin-only (checks is_admin()).
+-- 4. admin_stats() — dashboard aggregates. Admin-only (checks is_admin()).
 -- ─────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION admin_stats()
 RETURNS JSON

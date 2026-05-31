@@ -8,33 +8,37 @@
 -- ============================================================================
 
 -- ─────────────────────────────────────────────────────────────
--- 1. Audit log
+-- 1. Audit log (superset; also referenced by T23 admin migration)
 -- ─────────────────────────────────────────────────────────────
-CREATE TABLE job_status_log (
+CREATE TABLE IF NOT EXISTS job_status_log (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   job_id      UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
   from_status job_status,
   to_status   job_status NOT NULL,
   changed_by  UUID REFERENCES profiles(id),
+  actor_role  user_role,
   note        TEXT,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_status_log_job ON job_status_log(job_id);
+CREATE INDEX IF NOT EXISTS idx_status_log_job ON job_status_log(job_id);
 
-COMMENT ON TABLE job_status_log IS 'T19: immutable history of job status transitions.';
+COMMENT ON TABLE job_status_log IS 'T19/T23: immutable history of job status transitions.';
 
 ALTER TABLE job_status_log ENABLE ROW LEVEL SECURITY;
 
 -- Participants (client or assigned worker) and admins can read a job's log.
+DROP POLICY IF EXISTS status_log_select_participant ON job_status_log;
 CREATE POLICY status_log_select_participant ON job_status_log
   FOR SELECT USING (
     is_admin()
     OR auth.uid() = (SELECT client_id FROM jobs WHERE jobs.id = job_id)
     OR auth.uid() = (SELECT assigned_worker_id FROM jobs WHERE jobs.id = job_id)
   );
--- No direct INSERT policy: rows are written only via change_job_status()
--- (SECURITY DEFINER), never directly by clients.
+-- Inserts come from the actor themselves or an admin (also used by T23).
+DROP POLICY IF EXISTS status_log_insert_actor ON job_status_log;
+CREATE POLICY status_log_insert_actor ON job_status_log
+  FOR INSERT WITH CHECK (auth.uid() = changed_by OR is_admin());
 
 -- ─────────────────────────────────────────────────────────────
 -- 2. Transition engine
@@ -129,8 +133,8 @@ BEGIN
 
   UPDATE jobs SET status = p_to WHERE id = p_job_id;
 
-  INSERT INTO job_status_log (job_id, from_status, to_status, changed_by, note)
-  VALUES (p_job_id, v_from, p_to, v_uid, p_note);
+  INSERT INTO job_status_log (job_id, from_status, to_status, changed_by, actor_role, note)
+  VALUES (p_job_id, v_from, p_to, v_uid, v_role::user_role, p_note);
 
   RETURN p_to;
 END;
