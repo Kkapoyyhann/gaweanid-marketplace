@@ -13,3 +13,6 @@ export * from './payments';
 export * from './organization';
 export * from './chat';
 export * from './admin';
+export * from './dispute';
+export * from './verification';
+export * from './attendance';

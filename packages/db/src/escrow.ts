@@ -173,6 +173,58 @@ export async function refundToClient(supabase: Supa, transactionId: string): Pro
   return updated;
 }
 
+/** Find the escrow transaction for a job, if any (T32 dispute linking). */
+export async function getTransactionByJobId(
+  supabase: Supa,
+  jobId: string
+): Promise<Transaction | null> {
+  const { data } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('job_id', jobId)
+    .maybeSingle<Transaction>();
+  return data ?? null;
+}
+
+/**
+ * Partial refund (dispute resolution, T32): return `refundAmount` (IDR) to the
+ * client and leave the remainder for the worker. The transaction settles as
+ * 'refunded'; the split is recorded by the caller in the dispute resolution
+ * text. `refundAmount` must be between 0 and the transaction amount.
+ *
+ * Real money movement (Xendit partial refund + reduced disbursement) is wired
+ * when the live payment provider is connected; here we validate + settle status.
+ */
+export async function partialRefund(
+  supabase: Supa,
+  transactionId: string,
+  refundAmount: number
+): Promise<Transaction> {
+  const { data: txn } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('id', transactionId)
+    .maybeSingle<Transaction>();
+
+  if (!txn) throw new Error('Transaksi tidak ditemukan');
+  if (!['held_in_escrow', 'disputed'].includes(txn.status)) {
+    throw new Error('Hanya dana yang ditahan yang dapat dikembalikan sebagian');
+  }
+  if (!Number.isInteger(refundAmount) || refundAmount < 0 || refundAmount > txn.amount) {
+    throw new Error('Jumlah refund parsial tidak valid');
+  }
+
+  const { data: updated, error } = await supabase
+    .from('transactions')
+    .update({ status: 'refunded' })
+    .eq('id', transactionId)
+    .select('*')
+    .single<Transaction>();
+
+  if (error) throw new Error(error.message);
+  return updated;
+}
+
 /**
  * Find transactions eligible for 48h auto-release: held_in_escrow where the
  * job has been completed for > 48 hours. Returns the transaction ids.

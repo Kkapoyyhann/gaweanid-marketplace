@@ -3,7 +3,7 @@ import type { UserRole } from '@gaweanid/db';
 export function dashboardPathForRole(role: UserRole | null | undefined): string {
   switch (role) {
     case 'WORKER':
-      return '/worker';
+      return '/dashboard/pekerja';
     case 'ADMIN':
       return '/admin';
     case 'CLIENT':

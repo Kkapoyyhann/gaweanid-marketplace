@@ -41,7 +41,7 @@ export default function RegisterPage() {
     const loginResult = await signInWithEmail({ email, password });
     setPending(false);
     if (loginResult.ok) {
-      router.push(loginResult.redirectTo ?? (role === 'WORKER' ? '/worker' : '/dashboard'));
+      router.push(loginResult.redirectTo ?? (role === 'WORKER' ? '/dashboard/pekerja' : '/dashboard'));
       router.refresh();
     } else {
       setNeedsConfirmation(true);

@@ -21,16 +21,14 @@ export type NavIcon =
 
 const CLIENT_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Beranda', icon: 'home' },
-  { href: '/pekerjaan/baru', label: 'Buat Pekerjaan', icon: 'plus' },
-  { href: '/pekerjaan', label: 'Pekerjaan Saya', icon: 'briefcase' },
+  { href: '/jobs/new', label: 'Buat Pekerjaan', icon: 'plus' },
+  { href: '/jobs', label: 'Pekerjaan Saya', icon: 'briefcase' },
   { href: '/profile', label: 'Profil', icon: 'user' },
 ];
 
 const WORKER_NAV: NavItem[] = [
-  { href: '/worker', label: 'Beranda', icon: 'home' },
+  { href: '/dashboard/pekerja', label: 'Beranda', icon: 'home' },
   { href: '/jobs', label: 'Cari Pekerjaan', icon: 'search' },
-  { href: '/worker/jobs', label: 'Pekerjaan Saya', icon: 'briefcase' },
-  { href: '/worker/earnings', label: 'Penghasilan', icon: 'wallet' },
   { href: '/profile', label: 'Profil', icon: 'user' },
 ];
 
