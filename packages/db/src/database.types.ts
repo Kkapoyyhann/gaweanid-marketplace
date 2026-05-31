@@ -518,16 +518,6 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['payment_methods']['Insert']>;
         Relationships: [];
       };
-      organizations: {
-        Row: {
-          id: string;
-          name: string;
-          business_type: string;
-          address: string | null;
-          logo_url: string | null;
-          owner_id: string;
-          subscription_plan: string;
-          max_workers: number;
       disputes: {
         Row: {
           id: string;
@@ -548,37 +538,6 @@ export interface Database {
         };
         Insert: {
           id?: string;
-          name: string;
-          business_type: string;
-          address?: string | null;
-          logo_url?: string | null;
-          owner_id: string;
-          subscription_plan?: string;
-          max_workers?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<Database['public']['Tables']['organizations']['Insert']>;
-        Relationships: [];
-      };
-      org_members: {
-        Row: {
-          id: string;
-          org_id: string;
-          user_id: string;
-          role: string;
-          invited_at: string;
-          joined_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          org_id: string;
-          user_id: string;
-          role?: string;
-          invited_at?: string;
-          joined_at?: string | null;
-        };
-        Update: Partial<Database['public']['Tables']['org_members']['Insert']>;
           job_id: string;
           transaction_id?: string | null;
           filed_by: string;
@@ -697,10 +656,6 @@ export interface Database {
       set_worker_verified: {
         Args: { p_worker_id: string; p_verified: boolean };
         Returns: undefined;
-      };
-      is_org_member: {
-        Args: { p_org_id: string; p_min_role?: string };
-        Returns: boolean;
       };
       attendance_clock_in: {
         Args: {
@@ -896,6 +851,19 @@ export interface Database {
       org_role_rank: {
         Args: { p_role: string };
         Returns: number;
+      };
+      detect_shift_conflict: {
+        Args: {
+          p_worker_id: string;
+          p_start: string;
+          p_end: string;
+          p_exclude_id?: string | null;
+        };
+        Returns: string | null;
+      };
+      update_shift_location: {
+        Args: { p_shift_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
       };
     };
     Enums: {
