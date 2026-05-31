@@ -12,7 +12,9 @@
     "./types": "./src/database.types.ts",
     "./escrow": "./src/escrow.ts",
     "./xendit": "./src/xendit.ts",
-    "./org-auth": "./src/org-auth.ts"
+    "./org-auth": "./src/org-auth.ts",
+    "./notifications": "./src/notifications.ts",
+    "./payroll-calculator": "./src/payroll-calculator.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",

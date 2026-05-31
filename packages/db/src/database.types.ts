@@ -71,6 +71,7 @@ export interface Database {
           avatar_url: string | null;
           address: string | null;
           is_active: boolean;
+          notification_prefs: Json;
           created_at: string;
           updated_at: string;
         };
@@ -82,6 +83,7 @@ export interface Database {
           avatar_url?: string | null;
           address?: string | null;
           is_active?: boolean;
+          notification_prefs?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -556,6 +558,96 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['disputes']['Insert']>;
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string;
+          data: Json;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string;
+          data?: Json;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['notifications']['Insert']>;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>;
+        Relationships: [];
+      };
+      payroll_records: {
+        Row: {
+          id: string;
+          org_id: string;
+          worker_id: string;
+          pay_period_start: string;
+          pay_period_end: string;
+          total_hours: number;
+          hourly_rate: number;
+          overtime_hours: number;
+          overtime_rate: number;
+          total_amount: number;
+          deductions: number;
+          net_amount: number;
+          status: string;
+          approved_by: string | null;
+          approved_at: string | null;
+          paid_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          worker_id: string;
+          pay_period_start: string;
+          pay_period_end: string;
+          total_hours?: number;
+          hourly_rate: number;
+          overtime_hours?: number;
+          overtime_rate?: number;
+          total_amount?: number;
+          deductions?: number;
+          net_amount?: number;
+          status?: string;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          paid_at?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['payroll_records']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -852,6 +944,21 @@ export interface Database {
         Args: { p_role: string };
         Returns: number;
       };
+      mark_all_notifications_read: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      calculate_payroll: {
+        Args: {
+          p_org_id: string;
+          p_worker_id: string;
+          p_period_start: string;
+          p_period_end: string;
+          p_hourly_rate: number;
+          p_ot_threshold?: number;
+          p_ot_multiplier?: number;
+        };
+        Returns: Database['public']['Tables']['payroll_records']['Row'];
       detect_shift_conflict: {
         Args: {
           p_worker_id: string;
