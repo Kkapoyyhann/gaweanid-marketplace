@@ -30,6 +30,16 @@ export type ConversationStatus = 'active' | 'archived' | 'closed';
 
 export type MessageType = 'text' | 'system' | 'image';
 
+export type TransactionStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'held_in_escrow'
+  | 'released'
+  | 'refunded'
+  | 'disputed';
+
+export type PaymentMethod = 'bank_transfer' | 'ewallet' | 'qris';
+
 export interface Database {
   public: {
     Tables: {
@@ -275,6 +285,66 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['messages']['Insert']>;
         Relationships: [];
       };
+      transactions: {
+        Row: {
+          id: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          amount: number;
+          platform_fee: number;
+          worker_payout: number;
+          status: TransactionStatus;
+          payment_method: PaymentMethod | null;
+          xendit_invoice_id: string | null;
+          xendit_payment_id: string | null;
+          paid_at: string | null;
+          released_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          job_id: string;
+          client_id: string;
+          worker_id: string;
+          amount: number;
+          platform_fee?: number;
+          worker_payout?: number;
+          status?: TransactionStatus;
+          payment_method?: PaymentMethod | null;
+          xendit_invoice_id?: string | null;
+          xendit_payment_id?: string | null;
+          paid_at?: string | null;
+          released_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['transactions']['Insert']>;
+        Relationships: [];
+      };
+      payment_methods: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: PaymentMethod;
+          provider: string;
+          account_number_masked: string;
+          is_default: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: PaymentMethod;
+          provider: string;
+          account_number_masked: string;
+          is_default?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['payment_methods']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -491,6 +561,10 @@ export interface Database {
       worker_earnings: {
         Args: Record<string, never>;
         Returns: Json;
+      };
+      create_escrow_transaction: {
+        Args: { p_job_id: string; p_amount: number; p_fee_percent?: number };
+        Returns: Database['public']['Tables']['transactions']['Row'];
       };
     };
     Enums: {
