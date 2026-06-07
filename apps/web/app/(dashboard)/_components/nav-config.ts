@@ -18,12 +18,14 @@ export type NavIcon =
   | 'users'
   | 'tag'
   | 'star'
-  | 'message-circle';
+  | 'message-circle'
+  | 'building-2';
 
 const CLIENT_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Beranda', icon: 'home' },
   { href: '/jobs/new', label: 'Buat Pekerjaan', icon: 'plus' },
   { href: '/jobs', label: 'Pekerjaan Saya', icon: 'briefcase' },
+  { href: '/b2b', label: 'Organisasi', icon: 'building-2' },
   { href: '/profile', label: 'Profil', icon: 'user' },
   { href: '/chat', label: 'Chat', icon: 'message-circle' },
 ];

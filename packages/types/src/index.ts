@@ -20,3 +20,5 @@ export * from './chat';
 export * from './admin';
 export * from './dispute';
 export * from './verification';
+// Phase 3 — Analytics (T41–T42)
+export * from './analytics';
