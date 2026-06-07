@@ -9,6 +9,12 @@ export * from './job';
 export * from './matching';
 export * from './review';
 export * from './job-transitions';
+// Phase 3 — B2B + B2C features (T35–T40)
+export * from './organization';
+export * from './attendance';
+export * from './shift';
+export * from './notification';
+export * from './payroll';
 export * from './payments';
 export * from './organization';
 export * from './notification';
@@ -18,4 +24,5 @@ export * from './admin';
 export * from './dispute';
 export * from './shift';
 export * from './verification';
-export * from './attendance';
+// Phase 3 — Analytics (T41–T42)
+export * from './analytics';

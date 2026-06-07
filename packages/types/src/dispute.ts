@@ -86,6 +86,10 @@ export interface DisputeResponse {
   updated_at: string;
   /** Admin-only — present only when the viewer is an admin. */
   admin_notes?: string | null;
+  /** Filer display name — resolved only for admin viewers (they aren't a party). */
+  filed_by_name?: string | null;
+  /** Accused party display name — resolved only for admin viewers. */
+  filed_against_name?: string | null;
 }
 
 /** List row enriched with job title + counterparty name. */

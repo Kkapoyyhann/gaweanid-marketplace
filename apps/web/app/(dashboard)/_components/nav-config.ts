@@ -18,13 +18,17 @@ export type NavIcon =
   | 'users'
   | 'tag'
   | 'star'
+  | 'message-circle'
+  | 'building-2'
   | 'settings';
 
 const CLIENT_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Beranda', icon: 'home' },
   { href: '/jobs/new', label: 'Buat Pekerjaan', icon: 'plus' },
   { href: '/jobs', label: 'Pekerjaan Saya', icon: 'briefcase' },
+  { href: '/b2b', label: 'Organisasi', icon: 'building-2' },
   { href: '/profile', label: 'Profil', icon: 'user' },
+  { href: '/chat', label: 'Chat', icon: 'message-circle' },
   { href: '/pengaturan', label: 'Pengaturan', icon: 'settings' },
 ];
 
@@ -32,6 +36,7 @@ const WORKER_NAV: NavItem[] = [
   { href: '/dashboard/pekerja', label: 'Beranda', icon: 'home' },
   { href: '/jobs', label: 'Cari Pekerjaan', icon: 'search' },
   { href: '/profile', label: 'Profil', icon: 'user' },
+  { href: '/chat', label: 'Chat', icon: 'message-circle' },
   { href: '/pengaturan', label: 'Pengaturan', icon: 'settings' },
 ];
 

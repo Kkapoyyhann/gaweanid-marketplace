@@ -58,3 +58,19 @@ pnpm --filter @gaweanid/db db:types    # generate ulang database.types.ts
 | `pnpm format` | Format dengan Prettier |
 
 Lihat `planning/` untuk panduan tim, dependency matrix, dan detail per-tugas.
+
+## Fitur Baru (Phase 2 & Phase 3)
+
+### Phase 2: In-App Chat & Pembayaran Aman
+- **Realtime Chat:** Sistem chat real-time menggunakan Supabase Realtime.
+- **Sistem Pembayaran:** Escrow payment flow, virtual account, dan release escrow untuk pekerja.
+- **Admin Panel:** Panel resolusi sengketa (disputes) dan antrean verifikasi KTP/Selfie.
+
+### Phase 3: B2B SaaS Dashboard & Analytics
+- **B2B Organization:** Multi-user access, management role (Owner, Admin, Manager, Viewer).
+- **GPS Attendance:** Pencatatan kehadiran clock-in/out berbasis lokasi geografis.
+- **Shift Scheduling:** Manajemen shift mingguan dengan deteksi konflik jadwal.
+- **Push Notifications:** Integrasi Web Push Notifications.
+- **Payroll:** Kalkulasi payroll otomatis berdasarkan data absensi (kehadiran & lembur).
+- **Analytics Dashboard:** Visualisasi metrik penting untuk Admin platform dan B2B Tenant.
+

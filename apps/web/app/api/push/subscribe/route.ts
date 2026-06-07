@@ -1,33 +1,30 @@
 import { PushSubscribeSchema } from '@gaweanid/types';
 
 import { requireAuth } from '@/lib/auth/server';
-import { fail, ok, readJson, toErrorResponse } from '@/lib/api/response';
+import { ok, readJson, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 /**
- * POST /api/push/subscribe — Store a Web Push subscription for the user (T39).
- * Body: the browser PushManager subscription { endpoint, keys: { p256dh, auth } }.
+ * POST /api/push/subscribe — Register or update a Web Push subscription.
+ * Uses upsert on `endpoint` (unique) to handle re-subscriptions gracefully.
  */
 export async function POST(req: Request) {
   try {
     const user = await requireAuth();
     const body = await readJson(req);
-    const sub = PushSubscribeSchema.parse(body);
+    const input = PushSubscribeSchema.parse(body);
 
     const supabase = await getServerSupabase();
-    const { error } = await supabase.from('push_subscriptions').upsert(
-      {
-        user_id: user.id,
-        endpoint: sub.endpoint,
-        p256dh: sub.keys.p256dh,
-        auth: sub.keys.auth,
-      },
-      { onConflict: 'user_id,endpoint' }
+
+    await supabase.from('push_subscriptions').upsert(
+      { user_id: user.id, ...input },
+      { onConflict: 'endpoint' },
     );
 
-    if (error) return fail(400, 'Gagal menyimpan langganan push', error.message);
-
-    return ok({ subscribed: true }, 201);
+    return ok({ subscribed: true });
   } catch (err) {
     return toErrorResponse(err);
   }

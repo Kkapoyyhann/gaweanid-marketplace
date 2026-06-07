@@ -1,57 +1,48 @@
-import type { PayrollRecord } from '@gaweanid/db';
 import { requireOrgRole } from '@gaweanid/db/org-auth';
-import { sendNotification } from '@gaweanid/db/notifications';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
-import { getAdminSupabase } from '@/lib/supabase/admin';
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 /**
- * PUT /api/payroll/[id]/approve — Approve payroll (owner/admin). Only from
- * 'calculated'. Sets approved_by/approved_at and notifies the worker.
+ * PUT /api/payroll/[id]/approve — Approve a calculated payroll record.
+ * Only records with status 'calculated' can be approved.
+ * Requires admin membership of the payroll's org.
  */
-export async function PUT(_req: Request, { params }: RouteContext) {
+export async function PUT(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params;
     const user = await requireAuth();
+    const { id } = await params;
     const supabase = await getServerSupabase();
 
     const { data: rec } = await supabase
       .from('payroll_records')
-      .select('org_id, worker_id, status, pay_period_start, pay_period_end')
+      .select('org_id, status')
       .eq('id', id)
-      .maybeSingle<
-        Pick<PayrollRecord, 'org_id' | 'worker_id' | 'status' | 'pay_period_start' | 'pay_period_end'>
-      >();
+      .single();
 
-    if (!rec) return fail(404, 'Data gaji tidak ditemukan');
-    await requireOrgRole(supabase, rec.org_id, user.id, 'admin');
-
+    if (!rec) return fail(404, 'Catatan penggajian tidak ditemukan');
     if (rec.status !== 'calculated') {
-      return fail(400, 'Hanya gaji berstatus "calculated" yang dapat disetujui');
+      return fail(400, 'Hanya catatan penggajian berstatus "calculated" yang dapat disetujui');
     }
 
-    const admin = getAdminSupabase();
-    const { data, error } = await admin
+    await requireOrgRole(supabase, rec.org_id, user.id, 'admin');
+
+    const { data, error } = await supabase
       .from('payroll_records')
-      .update({ status: 'approved', approved_by: user.id, approved_at: new Date().toISOString() })
+      .update({
+        status: 'approved',
+        approved_by: user.id,
+        approved_at: new Date().toISOString(),
+      })
       .eq('id', id)
-      .select('*')
-      .single<PayrollRecord>();
+      .select()
+      .single();
 
-    if (error) return fail(400, 'Gagal menyetujui gaji', error.message);
-
-    await sendNotification(admin, rec.worker_id, {
-      type: 'payroll',
-      title: 'Gaji Disetujui',
-      body: `Gaji periode ${rec.pay_period_start} - ${rec.pay_period_end} telah disetujui`,
-      data: { payroll_id: id },
-    }).catch(() => null);
+    if (error) return fail(400, 'Gagal menyetujui penggajian', error.message);
 
     return ok(data);
   } catch (err) {

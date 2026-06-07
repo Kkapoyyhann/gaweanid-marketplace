@@ -1,33 +1,32 @@
 import { UpdateOrganizationSchema } from '@gaweanid/types';
-import type { Organization } from '@gaweanid/db';
 import { requireOrgRole } from '@gaweanid/db/org-auth';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, readJson, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
-/** GET /api/organizations/[id] — Org detail (members only). */
-export async function GET(_req: Request, { params }: RouteContext) {
+/**
+ * GET /api/organizations/[id] — Get organization details.
+ * Requires viewer membership.
+ */
+export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params;
     const user = await requireAuth();
+    const { id } = await params;
     const supabase = await getServerSupabase();
 
-    // Membership (any role) required.
     await requireOrgRole(supabase, id, user.id, 'viewer');
 
     const { data, error } = await supabase
       .from('organizations')
       .select('*')
       .eq('id', id)
-      .maybeSingle<Organization>();
+      .single();
 
-    if (error) return fail(400, 'Gagal memuat organisasi', error.message);
-    if (!data) return fail(404, 'Organisasi tidak ditemukan');
+    if (error) return fail(404, 'Organisasi tidak ditemukan');
 
     return ok(data);
   } catch (err) {
@@ -35,11 +34,14 @@ export async function GET(_req: Request, { params }: RouteContext) {
   }
 }
 
-/** PUT /api/organizations/[id] — Update org (owner/admin). */
-export async function PUT(req: Request, { params }: RouteContext) {
+/**
+ * PUT /api/organizations/[id] — Update organization details.
+ * Requires admin membership.
+ */
+export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params;
     const user = await requireAuth();
+    const { id } = await params;
     const body = await readJson(req);
     const input = UpdateOrganizationSchema.parse(body);
 
@@ -50,11 +52,10 @@ export async function PUT(req: Request, { params }: RouteContext) {
       .from('organizations')
       .update(input)
       .eq('id', id)
-      .select('*')
-      .maybeSingle<Organization>();
+      .select()
+      .single();
 
     if (error) return fail(400, 'Gagal memperbarui organisasi', error.message);
-    if (!data) return fail(404, 'Organisasi tidak ditemukan');
 
     return ok(data);
   } catch (err) {
@@ -62,19 +63,30 @@ export async function PUT(req: Request, { params }: RouteContext) {
   }
 }
 
-/** DELETE /api/organizations/[id] — Delete org (owner only). */
-export async function DELETE(_req: Request, { params }: RouteContext) {
+/**
+ * DELETE /api/organizations/[id] — Delete organization.
+ * Only the owner can delete their organization.
+ */
+export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params;
     const user = await requireAuth();
+    const { id } = await params;
     const supabase = await getServerSupabase();
 
-    await requireOrgRole(supabase, id, user.id, 'owner');
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('owner_id')
+      .eq('id', id)
+      .single();
+
+    if (!org || org.owner_id !== user.id) {
+      return fail(403, 'Hanya pemilik yang dapat menghapus organisasi');
+    }
 
     const { error } = await supabase.from('organizations').delete().eq('id', id);
     if (error) return fail(400, 'Gagal menghapus organisasi', error.message);
 
-    return ok({ id, deleted: true });
+    return ok({ deleted: true });
   } catch (err) {
     return toErrorResponse(err);
   }

@@ -1,60 +1,37 @@
-/**
- * Organization role authorization (T35).
- * Role hierarchy: owner(4) > admin(3) > manager(2) > viewer(1).
- *
- * requireOrgRole(supabase, orgId, userId, minimumRole) resolves the caller's
- * membership row and throws a tagged error if they lack the minimum role.
- * The thrown error carries a `status` (401/403) so API routes can map it.
- */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database, OrgMember } from './index';
+type OrgRole = 'owner' | 'admin' | 'manager' | 'viewer';
 
-type Supa = SupabaseClient<Database>;
-
-export type OrgRole = 'owner' | 'admin' | 'manager' | 'viewer';
-
-const RANK: Record<OrgRole, number> = { owner: 4, admin: 3, manager: 2, viewer: 1 };
-
-export class OrgAuthError extends Error {
-  constructor(
-    public status: 401 | 403 | 404,
-    message: string
-  ) {
-    super(message);
-    this.name = 'OrgAuthError';
-  }
-}
+const ROLE_HIERARCHY: Record<OrgRole, number> = {
+  owner: 4,
+  admin: 3,
+  manager: 2,
+  viewer: 1,
+};
 
 /**
- * Ensure `userId` has at least `minimumRole` in `orgId`.
- * Returns the membership row, or throws OrgAuthError.
+ * Verify the caller is a member of the given org with at least the required role.
+ * Throws with a `.status` property (403) if not authorized — compatible with toErrorResponse().
  */
 export async function requireOrgRole(
-  supabase: Supa,
+  supabase: SupabaseClient,
   orgId: string,
-  userId: string | null,
-  minimumRole: OrgRole
-): Promise<OrgMember> {
-  if (!userId) {
-    throw new OrgAuthError(401, 'Anda harus masuk untuk tindakan ini');
-  }
-
-  const { data: member } = await supabase
+  userId: string,
+  minimumRole: OrgRole = 'viewer',
+): Promise<{ role: OrgRole; memberId: string }> {
+  const { data, error } = await supabase
     .from('org_members')
-    .select('*')
+    .select('id,role')
     .eq('org_id', orgId)
     .eq('user_id', userId)
-    .maybeSingle<OrgMember>();
+    .maybeSingle<{ id: string; role: OrgRole }>();
 
-  if (!member) {
-    throw new OrgAuthError(403, 'Anda bukan anggota organisasi ini');
+  if (error) throw new Error('Gagal verifikasi keanggotaan organisasi');
+  if (!data) throw Object.assign(new Error('Bukan anggota organisasi ini'), { status: 403 });
+
+  if ((ROLE_HIERARCHY[data.role] ?? 0) < (ROLE_HIERARCHY[minimumRole] ?? 0)) {
+    throw Object.assign(new Error('Izin tidak cukup untuk tindakan ini'), { status: 403 });
   }
 
-  const memberRank = RANK[member.role as OrgRole] ?? 0;
-  if (memberRank < RANK[minimumRole]) {
-    throw new OrgAuthError(403, 'Peran Anda tidak memiliki izin untuk tindakan ini');
-  }
-
-  return member;
+  return { role: data.role as OrgRole, memberId: data.id };
 }

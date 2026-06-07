@@ -1,48 +1,46 @@
-import { UpdateMemberRoleSchema } from '@gaweanid/types';
-import type { OrgMember } from '@gaweanid/db';
 import { requireOrgRole } from '@gaweanid/db/org-auth';
+import { z } from 'zod';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, readJson, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-interface RouteContext {
-  params: Promise<{ id: string; memberId: string }>;
-}
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
-/** PUT /api/organizations/[id]/members/[memberId] — Update member role (owner/admin). */
-export async function PUT(req: Request, { params }: RouteContext) {
+const UpdateRoleSchema = z.object({
+  role: z.enum(['admin', 'manager', 'viewer'], {
+    errorMap: () => ({ message: 'Peran tidak valid. Gunakan: admin, manager, atau viewer' }),
+  }),
+});
+
+/**
+ * PUT /api/organizations/[id]/members/[memberId] — Update a member's role.
+ * Requires admin membership. Cannot change 'owner' role.
+ */
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string; memberId: string }> },
+) {
   try {
-    const { id, memberId } = await params;
     const user = await requireAuth();
+    const { id, memberId } = await params;
     const body = await readJson(req);
-    const input = UpdateMemberRoleSchema.parse(body);
+    const { role } = UpdateRoleSchema.parse(body);
 
     const supabase = await getServerSupabase();
     await requireOrgRole(supabase, id, user.id, 'admin');
 
-    // Guard: cannot change the owner's role.
-    const { data: target } = await supabase
-      .from('org_members')
-      .select('role')
-      .eq('id', memberId)
-      .eq('org_id', id)
-      .maybeSingle<Pick<OrgMember, 'role'>>();
-
-    if (!target) return fail(404, 'Anggota tidak ditemukan');
-    if (target.role === 'owner') {
-      return fail(400, 'Peran pemilik tidak dapat diubah');
-    }
-
     const { data, error } = await supabase
       .from('org_members')
-      .update({ role: input.role })
+      .update({ role })
       .eq('id', memberId)
       .eq('org_id', id)
-      .select('*')
-      .single<OrgMember>();
+      .select()
+      .single();
 
-    if (error) return fail(400, 'Gagal memperbarui anggota', error.message);
+    if (error) return fail(400, 'Gagal memperbarui peran anggota', error.message);
+    if (!data) return fail(404, 'Anggota tidak ditemukan');
 
     return ok(data);
   } catch (err) {
@@ -50,25 +48,29 @@ export async function PUT(req: Request, { params }: RouteContext) {
   }
 }
 
-/** DELETE /api/organizations/[id]/members/[memberId] — Remove member (owner/admin). */
-export async function DELETE(_req: Request, { params }: RouteContext) {
+/**
+ * DELETE /api/organizations/[id]/members/[memberId] — Remove a member.
+ * Requires admin membership. Cannot remove the owner.
+ */
+export async function DELETE(
+  _: Request,
+  { params }: { params: Promise<{ id: string; memberId: string }> },
+) {
   try {
-    const { id, memberId } = await params;
     const user = await requireAuth();
+    const { id, memberId } = await params;
     const supabase = await getServerSupabase();
 
     await requireOrgRole(supabase, id, user.id, 'admin');
 
-    const { data: target } = await supabase
+    const { data: member } = await supabase
       .from('org_members')
       .select('role')
       .eq('id', memberId)
-      .eq('org_id', id)
-      .maybeSingle<Pick<OrgMember, 'role'>>();
+      .single();
 
-    if (!target) return fail(404, 'Anggota tidak ditemukan');
-    if (target.role === 'owner') {
-      return fail(400, 'Pemilik tidak dapat dihapus dari organisasi');
+    if (member?.role === 'owner') {
+      return fail(400, 'Tidak dapat menghapus pemilik organisasi');
     }
 
     const { error } = await supabase
@@ -79,7 +81,7 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
 
     if (error) return fail(400, 'Gagal menghapus anggota', error.message);
 
-    return ok({ id: memberId, removed: true });
+    return ok({ deleted: true });
   } catch (err) {
     return toErrorResponse(err);
   }

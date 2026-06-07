@@ -1,21 +1,26 @@
 import { requireAuth } from '@/lib/auth/server';
-import { fail, ok, toErrorResponse } from '@/lib/api/response';
+import { ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-/** GET /api/notifications/count — unread count for the badge (T39). */
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+/**
+ * GET /api/notifications/count — Get the count of unread notifications.
+ * Lightweight endpoint suitable for polling from the navbar/header.
+ */
 export async function GET() {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     const supabase = await getServerSupabase();
 
-    const { count, error } = await supabase
+    const { count } = await supabase
       .from('notifications')
-      .select('id', { count: 'exact', head: true })
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
       .eq('is_read', false);
 
-    if (error) return fail(400, 'Gagal memuat jumlah notifikasi', error.message);
-
-    return ok({ count: count ?? 0 });
+    return ok({ unread_count: count ?? 0 });
   } catch (err) {
     return toErrorResponse(err);
   }

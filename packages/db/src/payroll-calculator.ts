@@ -1,107 +1,56 @@
-/**
- * Payroll calculation engine (T40). The per-worker math runs in the
- * calculate_payroll() SQL function (so it respects RLS/org-role and reads
- * attendance atomically); this module wraps it and adds bulk generation.
- *
- * computeHours() is the pure, unit-testable core of the overtime split.
- */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Database, PayrollRecord } from './index';
-
-type Supa = SupabaseClient<Database>;
-
-export interface PayrollConfig {
-  overtimeThresholdHoursPerDay: number; // default 8
-  overtimeMultiplier: number; // default 1.5
-}
-
-export const DEFAULT_CONFIG: PayrollConfig = {
-  overtimeThresholdHoursPerDay: 8,
-  overtimeMultiplier: 1.5,
-};
-
-export interface AttendanceInterval {
-  clock_in: string;
-  clock_out: string | null;
-}
-
-export interface HoursBreakdown {
-  normalHours: number;
-  overtimeHours: number;
-  totalHours: number;
-}
-
 /**
- * Pure overtime split over a set of attendance intervals.
- * - Incomplete intervals (no clock_out) are skipped.
- * - Each day's hours beyond the threshold count as overtime.
+ * Calculate payroll totals for a worker over a pay period.
+ * Fetches completed attendance_logs and computes:
+ *   - total hours worked
+ *   - overtime hours (hours > 8 per session)
+ *   - normal vs overtime pay at 1.5x multiplier
  */
-export function computeHours(
-  intervals: AttendanceInterval[],
-  config: PayrollConfig = DEFAULT_CONFIG
-): HoursBreakdown {
-  let normal = 0;
-  let overtime = 0;
-
-  for (const it of intervals) {
-    if (!it.clock_out) continue; // incomplete → skip
-    const ms = new Date(it.clock_out).getTime() - new Date(it.clock_in).getTime();
-    if (ms <= 0) continue;
-    const hours = Math.round((ms / 3_600_000) * 100) / 100;
-    if (hours > config.overtimeThresholdHoursPerDay) {
-      normal += config.overtimeThresholdHoursPerDay;
-      overtime += hours - config.overtimeThresholdHoursPerDay;
-    } else {
-      normal += hours;
-    }
-  }
-
-  return {
-    normalHours: Math.round(normal * 100) / 100,
-    overtimeHours: Math.round(overtime * 100) / 100,
-    totalHours: Math.round((normal + overtime) * 100) / 100,
-  };
-}
-
-/** Calculate + upsert a 'calculated' payroll record for one worker. */
 export async function calculatePayroll(
-  supabase: Supa,
+  supabase: SupabaseClient,
   orgId: string,
   workerId: string,
   periodStart: string,
   periodEnd: string,
   hourlyRate: number,
-  config: Partial<PayrollConfig> = {}
-): Promise<PayrollRecord> {
-  const cfg = { ...DEFAULT_CONFIG, ...config };
-  const { data, error } = await supabase.rpc('calculate_payroll', {
-    p_org_id: orgId,
-    p_worker_id: workerId,
-    p_period_start: periodStart,
-    p_period_end: periodEnd,
-    p_hourly_rate: hourlyRate,
-    p_ot_threshold: cfg.overtimeThresholdHoursPerDay,
-    p_ot_multiplier: cfg.overtimeMultiplier,
-  });
+): Promise<{
+  totalHours: number;
+  overtimeHours: number;
+  normalHours: number;
+  overtimeRate: number;
+  totalAmount: number;
+}> {
+  const { data: logs } = await supabase
+    .from('attendance_logs')
+    .select('clock_in,clock_out')
+    .eq('worker_id', workerId)
+    .eq('org_id', orgId)
+    .gte('clock_in', `${periodStart}T00:00:00`)
+    .lte('clock_in', `${periodEnd}T23:59:59`)
+    .not('clock_out', 'is', null);
 
-  if (error || !data) throw new Error(error?.message ?? 'Gagal menghitung gaji');
-  return data;
-}
+  let totalHours = 0;
+  let overtimeHours = 0;
 
-/** Calculate payroll for every provided worker in the org for the period. */
-export async function generateBulkPayroll(
-  supabase: Supa,
-  orgId: string,
-  periodStart: string,
-  periodEnd: string,
-  workerRates: Map<string, number>,
-  config: Partial<PayrollConfig> = {}
-): Promise<PayrollRecord[]> {
-  const results: PayrollRecord[] = [];
-  for (const [workerId, rate] of workerRates) {
-    const rec = await calculatePayroll(supabase, orgId, workerId, periodStart, periodEnd, rate, config);
-    results.push(rec);
+  for (const log of logs ?? []) {
+    if (!log.clock_out) continue;
+    const hours =
+      (new Date(log.clock_out).getTime() - new Date(log.clock_in).getTime()) / 3_600_000;
+    totalHours += hours;
+    // Each session: overtime kicks in after 8h
+    if (hours > 8) overtimeHours += hours - 8;
   }
-  return results;
+
+  const normalHours = totalHours - overtimeHours;
+  const overtimeRate = hourlyRate * 1.5;
+  const totalAmount = Math.round(normalHours * hourlyRate + overtimeHours * overtimeRate);
+
+  return {
+    totalHours: Math.round(totalHours * 100) / 100,
+    overtimeHours: Math.round(overtimeHours * 100) / 100,
+    normalHours: Math.round(normalHours * 100) / 100,
+    overtimeRate,
+    totalAmount,
+  };
 }

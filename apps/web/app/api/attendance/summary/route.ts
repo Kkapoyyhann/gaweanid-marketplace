@@ -22,7 +22,7 @@ export async function GET(req: Request) {
 
     if (error) return fail(400, 'Gagal memuat ringkasan absensi', error.message);
 
-    return ok({ data: (data ?? []) as AttendanceSummaryRow[] });
+    return ok({ data: (data ?? []) as unknown as AttendanceSummaryRow[] });
   } catch (err) {
     return toErrorResponse(err);
   }

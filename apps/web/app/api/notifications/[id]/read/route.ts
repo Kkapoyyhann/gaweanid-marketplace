@@ -1,31 +1,29 @@
-import type { Notification } from '@gaweanid/db';
-
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-interface RouteContext {
-  params: Promise<{ id: string }>;
-}
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
-/** PUT /api/notifications/[id]/read — mark one notification read (T39). */
-export async function PUT(_req: Request, { params }: RouteContext) {
+/**
+ * PUT /api/notifications/[id]/read — Mark a single notification as read.
+ * Scoped to the current user (cannot mark others' notifications).
+ */
+export async function PUT(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const user = await requireAuth();
     const { id } = await params;
-    await requireAuth();
     const supabase = await getServerSupabase();
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ is_read: true })
       .eq('id', id)
-      .select('id, is_read')
-      .maybeSingle<Pick<Notification, 'id' | 'is_read'>>();
+      .eq('user_id', user.id);
 
-    if (error) return fail(400, 'Gagal memperbarui notifikasi', error.message);
-    if (!data) return fail(404, 'Notifikasi tidak ditemukan');
+    if (error) return fail(400, 'Gagal menandai notifikasi sebagai dibaca', error.message);
 
-    return ok(data);
+    return ok({ updated: true });
   } catch (err) {
     return toErrorResponse(err);
   }

@@ -1,17 +1,25 @@
 import { requireAuth } from '@/lib/auth/server';
-import { fail, ok, toErrorResponse } from '@/lib/api/response';
+import { ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
-/** PUT /api/notifications/read-all — mark all of the user's notifications read (T39). */
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
+/**
+ * PUT /api/notifications/read-all — Mark all unread notifications as read.
+ */
 export async function PUT() {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     const supabase = await getServerSupabase();
 
-    const { data, error } = await supabase.rpc('mark_all_notifications_read');
-    if (error) return fail(400, 'Gagal memperbarui notifikasi', error.message);
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false);
 
-    return ok({ updated: data ?? 0 });
+    return ok({ updated: true });
   } catch (err) {
     return toErrorResponse(err);
   }

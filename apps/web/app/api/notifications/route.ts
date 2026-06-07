@@ -1,33 +1,41 @@
-import { NotificationFilterSchema, type NotificationResponse } from '@gaweanid/types';
-import type { Notification } from '@gaweanid/db';
+import { NotificationFilterSchema } from '@gaweanid/types';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, toErrorResponse } from '@/lib/api/response';
 import { getServerSupabase } from '@/lib/supabase/server';
 
+export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+
 /**
- * GET /api/notifications — List the current user's notifications (T39).
- * Query: ?unread_only=true&limit=20&offset=0. Newest first. RLS scopes to user.
+ * GET /api/notifications — List notifications for the current user.
+ * Supports unread_only filter and pagination.
  */
 export async function GET(req: Request) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
     const url = new URL(req.url);
-    const q = NotificationFilterSchema.parse(Object.fromEntries(url.searchParams));
+    const { unread_only, limit, offset } = NotificationFilterSchema.parse(
+      Object.fromEntries(url.searchParams),
+    );
 
     const supabase = await getServerSupabase();
-    let query = supabase
+
+    let q = supabase
       .from('notifications')
-      .select('id, type, title, body, data, is_read, created_at')
+      .select('*')
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false })
-      .range(q.offset, q.offset + q.limit - 1);
+      .range(offset, offset + limit - 1);
 
-    if (q.unread_only) query = query.eq('is_read', false);
+    if (unread_only) {
+      q = q.eq('is_read', false);
+    }
 
-    const { data, error } = await query.returns<NotificationResponse[]>();
+    const { data, error } = await q;
     if (error) return fail(400, 'Gagal memuat notifikasi', error.message);
 
-    return ok({ data: (data ?? []) as NotificationResponse[] });
+    return ok({ data: data ?? [], limit, offset });
   } catch (err) {
     return toErrorResponse(err);
   }
