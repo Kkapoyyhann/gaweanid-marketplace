@@ -168,8 +168,9 @@ export async function GET(req: Request) {
     }
 
     const jobIds = Array.from(new Set(disputes.map((d) => d.job_id)));
-    const counterpartIds = Array.from(
-      new Set(disputes.map((d) => (d.filed_by === user.id ? d.filed_against : d.filed_by))),
+    const isAdmin = user.role === 'ADMIN';
+    const partyIds = Array.from(
+      new Set(disputes.flatMap((d) => [d.filed_by, d.filed_against])),
     );
 
     const [jobsResult, profilesResult] = await Promise.all([
@@ -181,7 +182,7 @@ export async function GET(req: Request) {
       supabase
         .from('profiles')
         .select('id, full_name')
-        .in('id', counterpartIds)
+        .in('id', partyIds)
         .returns<{ id: string; full_name: string }[]>(),
     ]);
 
@@ -191,7 +192,6 @@ export async function GET(req: Request) {
 
     const jobMap = new Map((jobsResult.data ?? []).map((j) => [j.id, j.title]));
     const profileMap = new Map((profilesResult.data ?? []).map((p) => [p.id, p.full_name]));
-    const isAdmin = user.role === 'ADMIN';
 
     const data: DisputeListItem[] = disputes.map((d) => {
       const counterpartId = d.filed_by === user.id ? d.filed_against : d.filed_by;
@@ -200,6 +200,12 @@ export async function GET(req: Request) {
         job_title: jobMap.get(d.job_id) ?? null,
         counterpart_id: counterpartId,
         counterpart_name: profileMap.get(counterpartId) ?? null,
+        ...(isAdmin
+          ? {
+              filed_by_name: profileMap.get(d.filed_by) ?? null,
+              filed_against_name: profileMap.get(d.filed_against) ?? null,
+            }
+          : {}),
       };
     });
 

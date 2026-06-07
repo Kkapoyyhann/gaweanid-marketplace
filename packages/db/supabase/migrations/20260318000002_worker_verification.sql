@@ -124,6 +124,11 @@ GRANT EXECUTE ON FUNCTION set_worker_verified(UUID, BOOLEAN) TO authenticated;
 --    CREATE OR REPLACE so the public worker profile shows the badge.
 --    Keeps the original column order and appends is_verified at the end.
 -- ─────────────────────────────────────────────────────────────
+-- Drop first: CREATE OR REPLACE cannot change a function's return-type row
+-- shape, and get_worker_public already exists (13 cols) from migration 04.
+-- Adding is_verified changes the shape, so the old definition must be dropped.
+DROP FUNCTION IF EXISTS get_worker_public(UUID);
+
 CREATE OR REPLACE FUNCTION get_worker_public(p_user_id UUID)
 RETURNS TABLE (
   user_id           UUID,

@@ -45,6 +45,19 @@ export async function GET(_req: Request, { params }: RouteContext) {
 
     const isAdmin = user.role === 'ADMIN';
 
+    let filedByName: string | null = null;
+    let filedAgainstName: string | null = null;
+    if (isAdmin) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', [dispute.filed_by, dispute.filed_against])
+        .returns<{ id: string; full_name: string }[]>();
+      const nameMap = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+      filedByName = nameMap.get(dispute.filed_by) ?? null;
+      filedAgainstName = nameMap.get(dispute.filed_against) ?? null;
+    }
+
     // Mint signed URLs for the evidence images.
     let evidenceSignedUrls: string[] = [];
     if (dispute.evidence_urls.length > 0) {
@@ -72,7 +85,13 @@ export async function GET(_req: Request, { params }: RouteContext) {
       created_at: dispute.created_at,
       updated_at: dispute.updated_at,
       evidence_signed_urls: evidenceSignedUrls,
-      ...(isAdmin ? { admin_notes: dispute.admin_notes } : {}),
+      ...(isAdmin
+        ? {
+            admin_notes: dispute.admin_notes,
+            filed_by_name: filedByName,
+            filed_against_name: filedAgainstName,
+          }
+        : {}),
     };
 
     return ok(payload);

@@ -39,3 +39,9 @@ export {
   type UrgencyValue,
 } from './components/urgency-badge';
 export { JobCard, type JobCardProps, type JobCardJob } from './components/job-card';
+
+// Chat
+export { ChatBubble, type ChatBubbleProps } from './chat/ChatBubble';
+export { ConversationCard, type ConversationCardProps } from './chat/ConversationCard';
+export { TypingIndicator, type TypingIndicatorProps } from './chat/TypingIndicator';
+export { ChatInput, type ChatInputProps } from './chat/ChatInput';

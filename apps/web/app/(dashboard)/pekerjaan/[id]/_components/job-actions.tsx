@@ -72,7 +72,7 @@ export function JobActions({ jobId, status, viewer, alreadyApplied }: JobActions
         showToast('Lamaran terkirim', 'success');
       } else if (kind === 'cancel') {
         showToast('Pekerjaan dibatalkan', 'success');
-        router.push('/pekerjaan');
+        router.push('/jobs');
         return;
       } else {
         showToast('Status diperbarui', 'success');

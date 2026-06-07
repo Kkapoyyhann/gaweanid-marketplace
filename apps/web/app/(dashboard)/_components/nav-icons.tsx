@@ -120,6 +120,14 @@ function Star(props: IconProps) {
   );
 }
 
+function MessageCircle(props: IconProps) {
+  return (
+    <Frame {...props}>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </Frame>
+  );
+}
+
 const ICONS: Record<NavIcon, (p: IconProps) => ReactElement> = {
   home: Home,
   plus: Plus,
@@ -131,6 +139,7 @@ const ICONS: Record<NavIcon, (p: IconProps) => ReactElement> = {
   users: Users,
   tag: Tag,
   star: Star,
+  'message-circle': MessageCircle,
 };
 
 export function NavIconGlyph({

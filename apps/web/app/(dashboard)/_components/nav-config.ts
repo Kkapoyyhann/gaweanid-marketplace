@@ -17,19 +17,22 @@ export type NavIcon =
   | 'gauge'
   | 'users'
   | 'tag'
-  | 'star';
+  | 'star'
+  | 'message-circle';
 
 const CLIENT_NAV: NavItem[] = [
   { href: '/dashboard', label: 'Beranda', icon: 'home' },
   { href: '/jobs/new', label: 'Buat Pekerjaan', icon: 'plus' },
   { href: '/jobs', label: 'Pekerjaan Saya', icon: 'briefcase' },
   { href: '/profile', label: 'Profil', icon: 'user' },
+  { href: '/chat', label: 'Chat', icon: 'message-circle' },
 ];
 
 const WORKER_NAV: NavItem[] = [
   { href: '/dashboard/pekerja', label: 'Beranda', icon: 'home' },
   { href: '/jobs', label: 'Cari Pekerjaan', icon: 'search' },
   { href: '/profile', label: 'Profil', icon: 'user' },
+  { href: '/chat', label: 'Chat', icon: 'message-circle' },
 ];
 
 const ADMIN_NAV: NavItem[] = [
