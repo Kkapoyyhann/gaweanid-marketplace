@@ -16,6 +16,7 @@ import type { JobListItem } from '@gaweanid/types';
 import { getProfile } from '@/lib/auth/server';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { ApplicantList } from './_components/applicant-list';
+import { EscrowBanner } from './_components/escrow-banner';
 import { JobActions, type Viewer } from './_components/job-actions';
 import { ReviewForm } from './_components/review-form';
 import { StatusTimeline } from './_components/status-timeline';
@@ -79,11 +80,49 @@ export default async function JobDetailPage({ params }: PageProps) {
     alreadyApplied = !!existing;
   }
 
+  // Fetch the escrow transaction for this job (used for the release banner).
+  let escrowTransaction: {
+    id: string;
+    amount: number;
+    status: string;
+  } | null = null;
+  if (viewer === 'CLIENT_OWNER' && job.status === 'completed') {
+    const { data: tx } = await supabase
+      .from('transactions')
+      .select('id, amount, status')
+      .eq('job_id', id)
+      .maybeSingle<{ id: string; amount: number; status: string }>();
+    if (tx && tx.status === 'held_in_escrow') {
+      escrowTransaction = tx;
+    }
+  }
+
+  // Resolve the assigned worker's name for display in the escrow banner.
+  let assignedWorkerName = 'Pekerja';
+  if (escrowTransaction && job.assigned_worker_id) {
+    const { data: wp } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', job.assigned_worker_id)
+      .maybeSingle<{ full_name: string | null }>();
+    if (wp?.full_name) assignedWorkerName = wp.full_name;
+  }
+
   const status = job.status as JobStatusValue;
 
   return (
     <div className="space-y-6">
       <Toaster />
+
+      {/* Escrow release banner — shown when job completed and funds held */}
+      {escrowTransaction ? (
+        <EscrowBanner
+          transactionId={escrowTransaction.id}
+          amount={escrowTransaction.amount}
+          workerName={assignedWorkerName}
+          jobId={id}
+        />
+      ) : null}
 
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-2">
