@@ -16,9 +16,13 @@ export * from './shift';
 export * from './notification';
 export * from './payroll';
 export * from './payments';
+export * from './organization';
+export * from './notification';
+export * from './payroll';
 export * from './chat';
 export * from './admin';
 export * from './dispute';
+export * from './shift';
 export * from './verification';
 // Phase 3 — Analytics (T41–T42)
 export * from './analytics';

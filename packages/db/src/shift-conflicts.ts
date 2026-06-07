@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+export type ShiftConflictResult = { hasConflict: boolean; conflictingShiftId?: string };
+
 /**
  * Detect overlapping shifts for a worker.
  * Returns hasConflict=true if an existing non-cancelled shift overlaps
@@ -11,7 +13,7 @@ export async function detectShiftConflict(
   startTime: string,
   endTime: string,
   excludeId?: string,
-): Promise<{ hasConflict: boolean; conflictingShiftId?: string }> {
+): Promise<ShiftConflictResult> {
   let q = supabase
     .from('shifts')
     .select('id')

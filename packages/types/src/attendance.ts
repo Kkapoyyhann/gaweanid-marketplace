@@ -51,3 +51,20 @@ export interface AttendanceLogResponse {
   worker_name?: string | null;
   duration_hours?: number | null;
 }
+
+export const AttendanceSummarySchema = z.object({
+  org_id: z.string().uuid('ID organisasi tidak valid'),
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'Format bulan: YYYY-MM'),
+});
+export type AttendanceSummaryInput = z.infer<typeof AttendanceSummarySchema>;
+
+export interface AttendanceSummaryRow {
+  worker_id: string;
+  worker_name: string | null;
+  total_days: number;
+  on_time_days: number;
+  late_days: number;
+  early_leave_days: number;
+  absent_days: number;
+  total_hours: number;
+}

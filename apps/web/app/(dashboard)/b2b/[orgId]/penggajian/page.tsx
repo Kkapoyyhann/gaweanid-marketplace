@@ -87,7 +87,7 @@ export default function PenggajianPage() {
       {/* Filter */}
       <div className="flex gap-2">
         {[['', 'Semua'], ['draft', 'Draft'], ['calculated', 'Dihitung'], ['approved', 'Disetujui'], ['paid', 'Dibayar']].map(([v, l]) => (
-          <button key={v} onClick={() => setStatusFilter(v)}
+          <button key={v} onClick={() => setStatusFilter(v ?? '')}
             className={`rounded-full px-4 py-1.5 text-xs font-medium border transition-colors ${statusFilter === v ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-accent border-input'}`}>
             {l}
           </button>

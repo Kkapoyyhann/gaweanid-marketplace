@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { href: '/sengketa', label: 'Sengketa', badgeKey: 'disputes' },
   { href: '/verifikasi', label: 'Verifikasi', badgeKey: 'verifications' },
   { href: '/analytics', label: 'Analytics' },
+  { href: '/pengaturan', label: 'Pengaturan' },
 ];
 
 export function Sidebar({ badges }: { badges?: Record<string, number> }) {

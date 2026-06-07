@@ -47,3 +47,13 @@ export interface ShiftResponse {
   updated_at: string;
   worker_name?: string | null;
 }
+export const WorkerShiftFilterSchema = z.object({
+  week: z.string().optional(), // ISO date string YYYY-MM-DD
+});
+export type WorkerShiftFilter = z.infer<typeof WorkerShiftFilterSchema>;
+
+export interface ShiftOccurrence extends ShiftResponse {
+  is_occurrence: boolean;
+  occurrence_start: string;
+  occurrence_end: string;
+}

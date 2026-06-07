@@ -43,3 +43,9 @@ export interface PayrollRecord {
   updated_at: string;
   worker_name?: string | null;
 }
+
+export const PayrollAdjustSchema = z.object({
+  deductions: z.number().min(0).optional(),
+  notes: z.string().max(1000).optional(),
+});
+export type PayrollAdjustInput = z.infer<typeof PayrollAdjustSchema>;

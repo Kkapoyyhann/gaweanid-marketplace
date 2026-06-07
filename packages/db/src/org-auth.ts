@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { OrgRole } from '@gaweanid/types';
+
+type OrgRole = 'owner' | 'admin' | 'manager' | 'viewer';
 
 const ROLE_HIERARCHY: Record<OrgRole, number> = {
   owner: 4,
@@ -28,7 +29,7 @@ export async function requireOrgRole(
   if (error) throw new Error('Gagal verifikasi keanggotaan organisasi');
   if (!data) throw Object.assign(new Error('Bukan anggota organisasi ini'), { status: 403 });
 
-  if (ROLE_HIERARCHY[data.role] < ROLE_HIERARCHY[minimumRole]) {
+  if ((ROLE_HIERARCHY[data.role] ?? 0) < (ROLE_HIERARCHY[minimumRole] ?? 0)) {
     throw Object.assign(new Error('Izin tidak cukup untuk tindakan ini'), { status: 403 });
   }
 

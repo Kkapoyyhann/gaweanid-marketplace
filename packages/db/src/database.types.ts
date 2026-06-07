@@ -28,6 +28,8 @@ export type ApplicationStatus = 'pending' | 'accepted' | 'rejected';
 
 export type VerificationStatus = 'pending' | 'approved' | 'rejected';
 
+export type AttendanceStatus = 'on_time' | 'late' | 'early_leave' | 'absent';
+
 export type ConversationStatus = 'active' | 'archived' | 'closed';
 
 export type MessageType = 'text' | 'system' | 'image';
@@ -69,6 +71,7 @@ export interface Database {
           avatar_url: string | null;
           address: string | null;
           is_active: boolean;
+          notification_prefs: Json;
           created_at: string;
           updated_at: string;
         };
@@ -80,6 +83,7 @@ export interface Database {
           avatar_url?: string | null;
           address?: string | null;
           is_active?: boolean;
+          notification_prefs?: Json;
           created_at?: string;
           updated_at?: string;
         };
@@ -155,6 +159,7 @@ export interface Database {
           scheduled_date: string | null;
           status: JobStatus;
           assigned_worker_id: string | null;
+          org_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -172,6 +177,7 @@ export interface Database {
           scheduled_date?: string | null;
           status?: JobStatus;
           assigned_worker_id?: string | null;
+          org_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -294,6 +300,120 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database['public']['Tables']['worker_verifications']['Insert']>;
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          business_type: string;
+          address: string | null;
+          logo_url: string | null;
+          owner_id: string;
+          subscription_plan: string;
+          max_workers: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          business_type: string;
+          address?: string | null;
+          logo_url?: string | null;
+          owner_id: string;
+          subscription_plan?: string;
+          max_workers?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['organizations']['Insert']>;
+        Relationships: [];
+      };
+      org_members: {
+        Row: {
+          id: string;
+          org_id: string;
+          user_id: string;
+          role: string;
+          invited_at: string;
+          joined_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          user_id: string;
+          role?: string;
+          invited_at?: string;
+          joined_at?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['org_members']['Insert']>;
+        Relationships: [];
+      };
+      shifts: {
+        Row: {
+          id: string;
+          org_id: string;
+          worker_id: string;
+          title: string;
+          start_time: string;
+          end_time: string;
+          location: unknown | null;
+          location_name: string | null;
+          is_recurring: boolean;
+          recurrence_rule: string | null;
+          status: string;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          worker_id: string;
+          title: string;
+          start_time: string;
+          end_time: string;
+          location?: unknown | null;
+          location_name?: string | null;
+          is_recurring?: boolean;
+          recurrence_rule?: string | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['shifts']['Insert']>;
+        Relationships: [];
+      };
+      attendance_logs: {
+        Row: {
+          id: string;
+          worker_id: string;
+          org_id: string;
+          shift_id: string | null;
+          clock_in: string;
+          clock_out: string | null;
+          clock_in_location: unknown;
+          clock_out_location: unknown | null;
+          status: AttendanceStatus;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          worker_id: string;
+          org_id: string;
+          shift_id?: string | null;
+          clock_in: string;
+          clock_out?: string | null;
+          clock_in_location: unknown;
+          clock_out_location?: unknown | null;
+          status?: AttendanceStatus;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['attendance_logs']['Insert']>;
         Relationships: [];
       };
       conversations: {
@@ -438,6 +558,96 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['disputes']['Insert']>;
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string;
+          data: Json;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          type: string;
+          title: string;
+          body: string;
+          data?: Json;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['notifications']['Insert']>;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>;
+        Relationships: [];
+      };
+      payroll_records: {
+        Row: {
+          id: string;
+          org_id: string;
+          worker_id: string;
+          pay_period_start: string;
+          pay_period_end: string;
+          total_hours: number;
+          hourly_rate: number;
+          overtime_hours: number;
+          overtime_rate: number;
+          total_amount: number;
+          deductions: number;
+          net_amount: number;
+          status: string;
+          approved_by: string | null;
+          approved_at: string | null;
+          paid_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          worker_id: string;
+          pay_period_start: string;
+          pay_period_end: string;
+          total_hours?: number;
+          hourly_rate: number;
+          overtime_hours?: number;
+          overtime_rate?: number;
+          total_amount?: number;
+          deductions?: number;
+          net_amount?: number;
+          status?: string;
+          approved_by?: string | null;
+          approved_at?: string | null;
+          paid_at?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['payroll_records']['Insert']>;
+        Relationships: [];
+      };
     };
     Views: {
       jobs_with_coords: {
@@ -538,6 +748,33 @@ export interface Database {
       set_worker_verified: {
         Args: { p_worker_id: string; p_verified: boolean };
         Returns: undefined;
+      };
+      attendance_clock_in: {
+        Args: {
+          p_org_id: string;
+          p_lng: number;
+          p_lat: number;
+          p_shift_id?: string | null;
+          p_notes?: string | null;
+        };
+        Returns: Database['public']['Tables']['attendance_logs']['Row'];
+      };
+      attendance_clock_out: {
+        Args: { p_org_id: string; p_lng: number; p_lat: number };
+        Returns: Database['public']['Tables']['attendance_logs']['Row'];
+      };
+      attendance_summary: {
+        Args: { p_org_id: string; p_month: string };
+        Returns: {
+          worker_id: string;
+          full_name: string;
+          total_days: number;
+          total_hours: number;
+          on_time_count: number;
+          late_count: number;
+          early_leave_count: number;
+          absent_count: number;
+        }[];
       };
       list_jobs: {
         Args: {
@@ -685,6 +922,56 @@ export interface Database {
       create_escrow_transaction: {
         Args: { p_job_id: string; p_amount: number; p_fee_percent?: number };
         Returns: Database['public']['Tables']['transactions']['Row'];
+      };
+      create_organization: {
+        Args: {
+          p_name: string;
+          p_business_type: string;
+          p_address?: string | null;
+          p_logo_url?: string | null;
+        };
+        Returns: Database['public']['Tables']['organizations']['Row'];
+      };
+      has_org_role: {
+        Args: { p_org_id: string; p_min_role: string };
+        Returns: boolean;
+      };
+      is_org_member: {
+        Args: { p_org_id: string };
+        Returns: boolean;
+      };
+      org_role_rank: {
+        Args: { p_role: string };
+        Returns: number;
+      };
+      mark_all_notifications_read: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
+      calculate_payroll: {
+        Args: {
+          p_org_id: string;
+          p_worker_id: string;
+          p_period_start: string;
+          p_period_end: string;
+          p_hourly_rate: number;
+          p_ot_threshold?: number;
+          p_ot_multiplier?: number;
+        };
+        Returns: Database['public']['Tables']['payroll_records']['Row'];
+      };
+      detect_shift_conflict: {
+        Args: {
+          p_worker_id: string;
+          p_start: string;
+          p_end: string;
+          p_exclude_id?: string | null;
+        };
+        Returns: string | null;
+      };
+      update_shift_location: {
+        Args: { p_shift_id: string; p_lng: number; p_lat: number };
+        Returns: undefined;
       };
     };
     Enums: {

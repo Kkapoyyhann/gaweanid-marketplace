@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { NotificationType, NotificationResponse } from '@gaweanid/types';
+
+type NotificationType = 'job_match' | 'job_status' | 'chat_message' | 'payment' | 'verification' | 'shift_reminder' | 'attendance' | 'payroll';
+type NotificationResponse = { id: string; user_id: string; type: NotificationType; title: string; body: string; data: Record<string, unknown>; is_read: boolean; created_at: string };
 
 /**
  * Insert a single in-app notification for one user.

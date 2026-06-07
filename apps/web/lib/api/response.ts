@@ -26,6 +26,13 @@ export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof AuthError) {
     return fail(err.status, err.message);
   }
+  // Handle org-auth errors (objects with a .status property)
+  if (err && typeof err === 'object' && 'status' in err && 'message' in err) {
+    const e = err as { status: number; message: string };
+    if (e.status === 403 || e.status === 401) {
+      return fail(e.status, e.message);
+    }
+  }
   console.error('[api] Unhandled error:', err);
   return fail(500, 'Terjadi kesalahan pada server');
 }
