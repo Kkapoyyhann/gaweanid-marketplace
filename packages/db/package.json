@@ -11,7 +11,11 @@
     "./server": "./src/server.ts",
     "./types": "./src/database.types.ts",
     "./escrow": "./src/escrow.ts",
-    "./xendit": "./src/xendit.ts"
+    "./xendit": "./src/xendit.ts",
+    "./org-auth": "./src/org-auth.ts",
+    "./shift-conflicts": "./src/shift-conflicts.ts",
+    "./notifications": "./src/notifications.ts",
+    "./payroll-calculator": "./src/payroll-calculator.ts"
   },
   "scripts": {
     "type-check": "tsc --noEmit",
