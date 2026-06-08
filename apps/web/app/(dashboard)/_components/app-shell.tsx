@@ -18,12 +18,7 @@ export function AppShell({
 }) {
   const items = navItemsForRole(profile.role);
   const bottomItems = bottomTabItemsForRole(profile.role);
-  const homeHref =
-    profile.role === 'WORKER'
-      ? '/dashboard/pekerja'
-      : profile.role === 'ADMIN'
-        ? '/admin'
-        : '/dashboard';
+  const homeHref = '/';
 
   return (
     <div
