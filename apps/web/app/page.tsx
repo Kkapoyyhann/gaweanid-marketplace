@@ -446,7 +446,7 @@ function MuseumFooterStrip() {
 
         <div>
           <h3 className="font-serif font-black text-2xl md:text-3xl text-cream tracking-tight leading-none mb-1">
-            GaweanID Nusantara
+            GaweanID
           </h3>
         </div>
         <div className="md:max-w-md md:text-right">
