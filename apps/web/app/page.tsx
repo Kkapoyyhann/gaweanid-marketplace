@@ -57,7 +57,7 @@ const HOW_IT_WORKS = [
 const TESTIMONIALS = [
   { name: 'Dewi A.', role: 'Klien', quote: 'Teknisi AC tiba tepat waktu. Harga transparan sejak awal.', bg: 'bg-paper-2', text: 'text-ink' },
   { name: 'Rian P.', role: 'Klien', quote: 'Renovasi beres tanpa drama. Pekerja sangat profesional.', bg: 'bg-paper', text: 'text-ink' },
-  { name: 'Bu Sari', role: 'Mitra', quote: 'Pendapatan saya naik karena jadwal selalu penuh.', bg: 'bg-indigo', text: 'text-cream' },
+  { name: 'Bu Sari', role: 'Mitra', quote: 'Pendapatan saya naik karena jadwal selalu penuh.', bg: 'bg-saffron', text: 'text-ink' },
 ];
 
 export default function HomePage() {
