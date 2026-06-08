@@ -57,15 +57,24 @@ export default async function NewJobPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Posting Pekerjaan</h1>
-          <p className="text-sm text-muted-foreground">
+    <div className="space-y-10">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b-2 border-ink pb-6">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
+            <span className="w-5 h-[2px] bg-terracotta inline-block" />
+            Posting Pekerjaan
+          </p>
+          <h1 className="font-serif text-ink mb-1">
+            Buat Pekerjaan <span className="brush text-ink">Baru</span>
+          </h1>
+          <p className="text-sm font-medium text-ink-soft">
             Jelaskan kebutuhan Anda agar pekerja yang tepat bisa membantu.
           </p>
         </div>
-        <Link href="/jobs" className={buttonVariants({ variant: 'outline' })}>
+        <Link
+          href="/jobs"
+          className="inline-flex items-center gap-2 bg-transparent text-ink border-2 border-ink px-6 py-2.5 font-bold text-xs uppercase tracking-wider shadow-thin hover:shadow-mid hover:-translate-y-0.5 transition-all self-start sm:self-auto"
+        >
           Batal
         </Link>
       </header>

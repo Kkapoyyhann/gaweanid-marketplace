@@ -1,16 +1,31 @@
 /**
  * GaweanID Design Tokens — single source of truth.
  *
- * Visual guideline (Bagian 1 — Gambaran Umum):
- *   Primary : deep blue   #1E40AF
- *   Accent  : warm orange #F97316
- *   Background: clean white / light gray
- *   Typography: Inter / Plus Jakarta Sans (Indonesian-friendly)
+ * Visual guideline:
+ *   Canvas Pearl : #FDFDF9
+ *   Deep Navy Ink: #0F172A
+ *   Electric Azure: #2563EB (Accent)
+ *   Typography: Outfit (Display/Body), JetBrains Mono (Code/Numbers)
  */
 export const gaweanidTheme = {
   colors: {
+    canvas: {
+      DEFAULT: '#FDFDF9', // Canvas Pearl
+    },
+    surface: {
+      DEFAULT: '#FFFFFF', // Pure Surface
+    },
+    ink: {
+      DEFAULT: '#0F172A', // Deep Navy Ink
+    },
+    steel: {
+      DEFAULT: '#71717A', // Muted Steel
+    },
+    border: {
+      DEFAULT: 'rgba(226, 232, 240, 0.6)', // Whisper Border
+    },
     primary: {
-      DEFAULT: '#1E40AF',
+      DEFAULT: '#2563EB', // Electric Azure (Accent)
       50: '#eff6ff',
       100: '#dbeafe',
       200: '#bfdbfe',
@@ -23,24 +38,12 @@ export const gaweanidTheme = {
       900: '#1e3a8a',
       950: '#172554',
     },
-    accent: {
-      DEFAULT: '#F97316',
-      50: '#fff7ed',
-      100: '#ffedd5',
-      200: '#fed7aa',
-      300: '#fdba74',
-      400: '#fb923c',
-      500: '#f97316',
-      600: '#ea580c',
-      700: '#c2410c',
-      800: '#9a3412',
-      900: '#7c2d12',
-      950: '#431407',
-    },
   },
   fonts: {
-    sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+    sans: ['var(--font-outfit)', 'Outfit', 'system-ui', 'sans-serif'],
+    mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'monospace'],
   },
 } as const;
 
 export type GaweanidTheme = typeof gaweanidTheme;
+
