@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
+import { useUser } from '@/lib/auth/client';
 
 import {
   CalendarIcon,
@@ -89,6 +90,8 @@ export default function HomePage() {
 }
 
 function SiteHeader() {
+  const { user, loading } = useUser();
+
   return (
     <header className="sticky top-4 z-40 px-4 md:px-8 lg:px-12">
       <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between px-6 rounded-pill bg-paper border-2 border-ink shadow-mid">
@@ -107,8 +110,27 @@ function SiteHeader() {
           </a>
         </nav>
         <div className="flex items-center gap-3">
-          <CtaLink href="/masuk" variant="ghost">Masuk</CtaLink>
-          <CtaLink href="/daftar" variant="primary" className="hidden sm:inline-flex">Daftar</CtaLink>
+          {loading ? (
+            /* Skeleton — prevents layout shift while session loads */
+            <>
+              <div className="h-10 w-20 rounded-sm bg-ink/10 animate-pulse" />
+              <div className="h-10 w-24 rounded-sm bg-ink/10 animate-pulse hidden sm:block" />
+            </>
+          ) : user ? (
+            /* Logged-in state — show dashboard link with avatar initial */
+            <CtaLink href="/dashboard" variant="primary" className="gap-2">
+              <span className="w-7 h-7 rounded-full bg-cream text-terracotta flex items-center justify-center text-xs font-black border-2 border-cream/60 leading-none">
+                {(user.email ?? 'U').charAt(0).toUpperCase()}
+              </span>
+              Dashboard
+            </CtaLink>
+          ) : (
+            /* Logged-out state — original buttons */
+            <>
+              <CtaLink href="/masuk" variant="ghost">Masuk</CtaLink>
+              <CtaLink href="/daftar" variant="primary" className="hidden sm:inline-flex">Daftar</CtaLink>
+            </>
+          )}
         </div>
       </div>
     </header>
