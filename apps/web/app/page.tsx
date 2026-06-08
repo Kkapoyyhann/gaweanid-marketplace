@@ -446,12 +446,12 @@ function MuseumFooterStrip() {
 
         <div>
           <h3 className="font-serif font-black text-2xl md:text-3xl text-cream tracking-tight leading-none mb-1">
-            Museum360 Nusantara
+            GaweanID Nusantara
           </h3>
         </div>
         <div className="md:max-w-md md:text-right">
           <p className="text-cream/90 text-sm font-medium leading-relaxed">
-            Rute 360 Museum Mpu Tantular didukung oleh aset panorama milikmu.
+            Menghubungkan kebutuhan harian Anda dengan ribuan pekerja informal terampil dan terpercaya di sekitarmu.
           </p>
         </div>
       </div>
