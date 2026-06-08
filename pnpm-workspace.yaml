@@ -7,12 +7,4 @@ packages:
 overrides:
   "@supabase/supabase-js": "2.47.10"
 
-# Allow these native packages to run their install/build scripts.
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-  - unrs-resolver
 
-allowBuilds:
-  esbuild: true
-  unrs-resolver: set this to true or false
