@@ -229,9 +229,10 @@ function CategoryBento() {
   return (
     <section id="kategori" className="py-24">
       <div className="mb-12">
-        <p className="font-bold text-sm uppercase tracking-widest text-ink-soft mb-3 flex items-center gap-3">
-          <span className="w-8 h-[2px] bg-terracotta" /> Kategori Jasa
-        </p>
+        <div className="inline-flex items-center gap-2 bg-saffron text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 -rotate-1">
+          <span className="w-2 h-2 rounded-full bg-terracotta" />
+          Kategori Jasa
+        </div>
         <h2 className="font-serif text-ink">
           Pilih Bidang <span className="brush text-ink">Keahlian</span>
         </h2>
@@ -307,7 +308,11 @@ function MetricsStrip() {
 function HowItWorksStickers() {
   return (
     <section id="cara-kerja" className="py-24 border-t-2 border-dashed border-ink/20 mt-12">
-      <div className="mb-20">
+      <div className="mb-12">
+        <div className="inline-flex items-center gap-2 bg-terracotta text-cream font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 -rotate-1">
+          <span className="w-2 h-2 rounded-full bg-saffron" />
+          Cara Kerja
+        </div>
         <h2 className="font-serif text-ink">
           Proses kerja yang dirancang untuk <span className="brush text-ink">manusia nyata.</span>
         </h2>
@@ -350,9 +355,10 @@ function TestimonialsBlocky() {
     <section className="py-24 border-t-2 border-dashed border-ink/20">
       <div className="flex flex-col md:flex-row gap-16 items-start">
         <div className="md:w-1/3 sticky top-32">
-          <p className="font-bold text-sm uppercase tracking-widest text-ink-soft mb-3 flex items-center gap-3">
-            <span className="w-8 h-[2px] bg-saffron" /> Kata Mereka
-          </p>
+          <div className="inline-flex items-center gap-2 bg-rose text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 rotate-1">
+            <span className="w-2 h-2 rounded-full bg-terracotta" />
+            Kata Mereka
+          </div>
           <h2 className="font-serif text-ink">
             Dipercaya <span className="brush text-ink">Ribuan</span><br/> Pengguna
           </h2>
@@ -460,9 +466,10 @@ function FeaturedWorkers() {
   return (
     <section id="mitra-unggulan" className="py-24 border-t-2 border-dashed border-ink/20 mt-12 relative z-20">
       <div className="mb-16">
-        <p className="font-bold text-sm uppercase tracking-widest text-ink-soft mb-3 flex items-center gap-3">
-          <span className="w-8 h-[2px] bg-jade" /> Telah Diverifikasi
-        </p>
+        <div className="inline-flex items-center gap-2 bg-jade text-cream font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 rotate-1">
+          <span className="w-2 h-2 rounded-full bg-saffron" />
+          Telah Diverifikasi
+        </div>
         <h2 className="font-serif text-ink">
           Katalog Mitra <span className="brush text-ink">Unggulan</span>
         </h2>
