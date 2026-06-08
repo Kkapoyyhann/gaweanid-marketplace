@@ -1,14 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 
-import {
-  Badge,
-  Card,
-  CardContent,
-  StatusBadge,
-  buttonVariants,
-  type JobStatusValue,
-} from '@gaweanid/ui';
+import { StatusBadge, type JobStatusValue } from '@gaweanid/ui';
 import type { JobListItem } from '@gaweanid/types';
 
 import { getProfile, getUser } from '@/lib/auth/server';
@@ -18,6 +11,30 @@ import { NearbyJobs } from './_components/nearby-jobs';
 import { EarningsSummary } from './_components/earnings-summary';
 import { Toaster } from '../../pekerjaan/[id]/_components/toast';
 
+const STATUS_LABELS: Record<string, string> = {
+  open: 'Terbuka',
+  matching: 'Mencocokkan',
+  assigned: 'Ditugaskan',
+  in_progress: 'Berlangsung',
+  completed: 'Selesai',
+  reviewed: 'Diulas',
+  cancelled: 'Dibatalkan',
+};
+
+const STATUS_STRIPE: Record<string, string> = {
+  open: 'bg-saffron',
+  matching: 'bg-indigo',
+  assigned: 'bg-jade',
+  in_progress: 'bg-jade',
+  completed: 'bg-paper-2',
+  reviewed: 'bg-paper-2',
+  cancelled: 'bg-rose',
+};
+
+/**
+ * Worker dashboard — museum aesthetic with editorial serif headings,
+ * bento stat tiles, stamped job cards, and ink-bordered history table.
+ */
 export default async function WorkerDashboardPage() {
   const user = await getUser();
   if (!user) redirect('/masuk');
@@ -28,14 +45,12 @@ export default async function WorkerDashboardPage() {
 
   const supabase = await getServerSupabase();
 
-  // Worker availability.
   const { data: workerProfile } = await supabase
     .from('worker_profiles')
-    .select('is_available')
+    .select('is_available, rating_avg, rating_count, total_earnings')
     .eq('user_id', user.id)
-    .maybeSingle<{ is_available: boolean }>();
+    .maybeSingle<{ is_available: boolean; rating_avg: number; rating_count: number; total_earnings: number }>();
 
-  // Active jobs (assigned/in_progress) for this worker.
   const { data: activeRows } = await supabase
     .from('jobs_with_coords')
     .select('*')
@@ -44,7 +59,6 @@ export default async function WorkerDashboardPage() {
     .order('updated_at', { ascending: false })
     .returns<JobListItem[]>();
 
-  // Job history (completed/reviewed/cancelled), latest 10.
   const { data: historyRows } = await supabase
     .from('jobs_with_coords')
     .select('*')
@@ -56,93 +70,151 @@ export default async function WorkerDashboardPage() {
 
   const active = activeRows ?? [];
   const history = historyRows ?? [];
+  const firstName = profile.full_name?.split(' ')[0] ?? 'Pekerja';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <Toaster />
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      {/* ── Page header ── */}
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Halo, {profile.full_name?.split(' ')[0] ?? 'Pekerja'}
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
+            <span className="w-5 h-[2px] bg-jade inline-block" />
+            Dashboard Pekerja
+          </p>
+          <h1 className="font-serif text-ink">
+            Halo, <span className="brush text-ink">{firstName}!</span>
           </h1>
-          <p className="text-sm text-muted-foreground">Kelola pekerjaan dan ketersediaan Anda.</p>
+          <p className="mt-2 text-[clamp(0.9rem,1.1vw,1rem)] font-medium text-ink-soft">
+            Kelola pekerjaan dan ketersediaan kamu hari ini.
+          </p>
         </div>
-        <AvailabilityToggle initial={workerProfile?.is_available ?? false} />
+
+        {/* Availability toggle */}
+        <div className="flex flex-col items-end gap-1">
+          <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft">Status Ketersediaan</p>
+          <AvailabilityToggle initial={workerProfile?.is_available ?? false} />
+        </div>
       </header>
 
+      {/* ── Bento stat tiles ── */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="relative bg-paper border-2 border-ink shadow-thick -rotate-1 hover:rotate-0 transition-transform overflow-hidden">
+          <div className="h-2 bg-jade w-full" />
+          <div className="p-5">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Aktif</p>
+            <p className="font-serif text-5xl text-ink leading-none">{active.length}</p>
+            <p className="mt-2 text-xs font-medium text-ink-soft">Sedang berjalan saat ini</p>
+          </div>
+        </div>
+
+        <div className="relative bg-paper border-2 border-ink shadow-thick hover:-rotate-1 transition-transform overflow-hidden">
+          <div className="h-2 bg-saffron w-full" />
+          <div className="p-5">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Rating Kamu</p>
+            <p className="font-serif text-5xl text-ink leading-none">
+              {workerProfile?.rating_avg?.toFixed(1) ?? '—'}
+            </p>
+            <p className="mt-2 text-xs font-medium text-ink-soft">
+              Dari {workerProfile?.rating_count ?? 0} ulasan pelanggan
+            </p>
+          </div>
+        </div>
+
+        <div className="relative bg-paper border-2 border-ink shadow-thick rotate-1 hover:rotate-0 transition-transform overflow-hidden">
+          <div className="h-2 bg-terracotta w-full" />
+          <div className="p-5">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Selesai</p>
+            <p className="font-serif text-5xl text-ink leading-none">{history.filter(j => ['completed','reviewed'].includes(j.status)).length}</p>
+            <p className="mt-2 text-xs font-medium text-ink-soft">Total riwayat yang rampung</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Nearby jobs (client component) ── */}
       <NearbyJobs />
 
-      {/* Active jobs */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Pekerjaan Aktif</h2>
+      {/* ── Active jobs ── */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-ink text-2xl">Pekerjaan Aktif</h2>
+        </div>
+
         {active.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="active-jobs-empty">
-            Tidak ada pekerjaan aktif saat ini
-          </p>
+          <div className="border-2 border-dashed border-ink/30 p-8 text-center" data-testid="active-jobs-empty">
+            <p className="font-serif italic text-xl text-ink-soft mb-2">"Tidak ada pekerjaan aktif."</p>
+            <div className="w-10 h-[2px] bg-ink/20 mx-auto my-3" />
+            <p className="text-sm text-ink-soft">Cari pekerjaan baru di bawah ini!</p>
+          </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {active.map((job) => (
-              <Card key={job.id} data-testid="active-job-card">
-                <CardContent className="space-y-2 p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium">{job.title}</p>
+              <div key={job.id} data-testid="active-job-card" className="bg-paper border-2 border-ink shadow-mid hover:shadow-thick hover:-translate-y-0.5 transition-all overflow-hidden">
+                <div className={`h-1.5 w-full ${STATUS_STRIPE[job.status] ?? 'bg-paper-2'}`} />
+                <div className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-bold text-ink text-sm leading-snug">{job.title}</p>
                     <StatusBadge status={job.status as JobStatusValue} />
                   </div>
-                  <p className="text-xs text-muted-foreground">{job.client_name ?? 'Klien'}</p>
+                  <p className="text-xs font-medium text-ink-soft">{job.client_name ?? 'Klien'}</p>
                   <Link
                     href={`/pekerjaan/${job.id}`}
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    className="inline-flex items-center gap-1 border-2 border-ink bg-paper-2 px-4 py-1.5 text-xs font-bold hover:bg-ink hover:text-cream transition-colors"
                   >
-                    Lihat Detail
+                    Lihat Detail →
                   </Link>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
         )}
       </section>
 
+      {/* ── Earnings summary (client component) ── */}
       <EarningsSummary />
 
-      {/* Job history */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Riwayat Pekerjaan</h2>
+      {/* ── Job history ── */}
+      <section className="space-y-4">
+        <h2 className="font-serif text-ink text-2xl">Riwayat Pekerjaan</h2>
+
         {history.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada riwayat pekerjaan</p>
+          <div className="border-2 border-dashed border-ink/30 p-8 text-center">
+            <p className="font-serif italic text-xl text-ink-soft">"Belum ada riwayat pekerjaan."</p>
+          </div>
         ) : (
-          <Card>
-            <CardContent className="p-0">
-              <table className="w-full text-sm">
-                <thead className="border-b text-left text-muted-foreground">
-                  <tr>
-                    <th className="p-3 font-medium">Tanggal</th>
-                    <th className="p-3 font-medium">Judul</th>
-                    <th className="p-3 font-medium">Klien</th>
-                    <th className="p-3 font-medium">Status</th>
+          <div className="border-2 border-ink shadow-mid overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-paper-2 border-b-2 border-ink">
+                  <th className="p-3 text-left text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft">Tanggal</th>
+                  <th className="p-3 text-left text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft">Judul</th>
+                  <th className="p-3 text-left text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft hidden sm:table-cell">Klien</th>
+                  <th className="p-3 text-left text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((job, i) => (
+                  <tr key={job.id} className={`border-b border-ink/20 last:border-0 ${i % 2 === 0 ? 'bg-paper' : 'bg-paper-2/40'}`}>
+                    <td className="p-3 text-xs font-medium text-ink-soft whitespace-nowrap">
+                      {new Date(job.updated_at).toLocaleDateString('id-ID')}
+                    </td>
+                    <td className="p-3">
+                      <Link href={`/pekerjaan/${job.id}`} className="font-bold text-ink hover:text-terracotta hover:underline underline-offset-2 text-sm">
+                        {job.title}
+                      </Link>
+                    </td>
+                    <td className="p-3 text-sm text-ink-soft hidden sm:table-cell">{job.client_name ?? '—'}</td>
+                    <td className="p-3">
+                      <span className="text-[0.6rem] font-bold uppercase tracking-widest px-2 py-0.5 border border-ink/30 bg-paper-2">
+                        {STATUS_LABELS[job.status] ?? job.status}
+                      </span>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {history.map((job) => (
-                    <tr key={job.id} className="border-b last:border-0">
-                      <td className="p-3 text-muted-foreground">
-                        {new Date(job.updated_at).toLocaleDateString('id-ID')}
-                      </td>
-                      <td className="p-3">
-                        <Link href={`/pekerjaan/${job.id}`} className="text-primary hover:underline">
-                          {job.title}
-                        </Link>
-                      </td>
-                      <td className="p-3 text-muted-foreground">{job.client_name ?? '-'}</td>
-                      <td className="p-3">
-                        <StatusBadge status={job.status as JobStatusValue} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
