@@ -80,7 +80,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
       <form className="space-y-5" onSubmit={onSubmit}>
         {/* Avatar */}
         <div className="flex items-center gap-4">
-          <div className="h-16 w-16 overflow-hidden rounded-full bg-muted">
+          <div className="h-16 w-16 overflow-hidden border-2 border-ink bg-paper-2 shadow-thin">
             {values.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -94,7 +94,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
               </div>
             )}
           </div>
-          <label className="cursor-pointer text-sm text-primary hover:underline">
+          <label className="cursor-pointer border-2 border-ink bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid">
             {uploading ? 'Mengunggah...' : 'Ubah foto'}
             <input
               type="file"
@@ -146,7 +146,7 @@ export function ProfileForm({ initial }: { initial: Initial }) {
           <textarea
             id="address"
             rows={3}
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-[100px] w-full rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
             value={values.address}
             onChange={(e) => set('address', e.target.value)}
           />

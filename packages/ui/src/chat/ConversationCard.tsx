@@ -61,8 +61,8 @@ export function ConversationCard({
       onClick={onClick}
       data-testid="conversation-card"
       className={cn(
-        'flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors',
-        'hover:bg-accent/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        'flex w-full items-center gap-3 border-2 border-ink bg-paper p-3 text-left shadow-thin transition-all',
+        'hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta'
       )}
     >
       <Avatar src={avatarUrl} name={name} className="shrink-0" />

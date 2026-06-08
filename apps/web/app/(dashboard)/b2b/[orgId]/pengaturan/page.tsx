@@ -72,13 +72,13 @@ export default function PengaturanPage() {
         <div className="space-y-1.5">
           <label htmlFor="set-name" className="text-sm font-medium">Nama Organisasi</label>
           <input id="set-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+            className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="set-type" className="text-sm font-medium">Jenis Usaha</label>
           <select id="set-type" value={form.business_type} onChange={(e) => setForm((f) => ({ ...f, business_type: e.target.value }))}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+            className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
             {BUSINESS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </div>
@@ -86,11 +86,11 @@ export default function PengaturanPage() {
         <div className="space-y-1.5">
           <label htmlFor="set-addr" className="text-sm font-medium">Alamat</label>
           <textarea id="set-addr" rows={3} value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none" />
+            className="flex min-h-[100px] w-full resize-none rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
         </div>
 
         <button type="submit" disabled={saving}
-          className="rounded-lg bg-primary px-5 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+          className="border-2 border-ink bg-terracotta px-5 py-2 text-sm font-bold text-cream shadow-mid transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-thin disabled:opacity-50">
           {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
         </button>
       </form>
@@ -100,7 +100,7 @@ export default function PengaturanPage() {
         <h2 className="font-semibold text-destructive">Zona Berbahaya</h2>
         <p className="text-sm text-muted-foreground">Tindakan ini tidak dapat dibatalkan. Semua data organisasi akan dihapus permanen.</p>
         <button onClick={() => setShowDeleteModal(true)}
-          className="rounded-lg border border-destructive text-destructive px-4 py-2 text-sm hover:bg-destructive hover:text-white transition-colors">
+          className="border-2 border-ink bg-rose px-4 py-2 text-sm font-bold text-ink shadow-thin transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none">
           Hapus Organisasi
         </button>
       </div>
@@ -112,7 +112,7 @@ export default function PengaturanPage() {
             <h2 className="text-lg font-semibold text-destructive">Hapus Organisasi</h2>
             <p className="text-sm">Ketik <strong>{org?.name}</strong> untuk mengonfirmasi penghapusan.</p>
             <input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder={org?.name}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+              className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
             <div className="flex gap-3">
               <button onClick={() => setShowDeleteModal(false)} className="flex-1 rounded-lg border px-4 py-2 text-sm">Batal</button>
               <button onClick={handleDelete} disabled={deleteConfirm !== org?.name || deleting}

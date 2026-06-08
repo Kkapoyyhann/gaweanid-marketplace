@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@gaweanid/ui';
+import { Card, CardContent, CardHeader, CardTitle, buttonVariants } from '@gaweanid/ui';
 import type { Category, WorkerProfile } from '@gaweanid/db';
 
 import { getProfile } from '@/lib/auth/server';
@@ -55,9 +56,15 @@ export default async function PengaturanPekerjaPage() {
         </CardHeader>
         <CardContent>
           {!worker ? (
-            <p className="text-sm text-muted-foreground">
-              Anda belum melengkapi onboarding pekerja. Silakan onboarding dulu.
-            </p>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Anda belum melengkapi onboarding pekerja. Lengkapi profil, kategori,
+                lokasi layanan, dan tarif terlebih dahulu.
+              </p>
+              <Link href="/profile" className={buttonVariants()}>
+                Lengkapi Profil Pekerja
+              </Link>
+            </div>
           ) : (
             <WorkerSettingsForm
               initial={{

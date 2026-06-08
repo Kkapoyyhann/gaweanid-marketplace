@@ -190,10 +190,10 @@ export default async function PaymentHistoryPage({
               key={opt.value}
               href={`/pembayaran${buildQuery(currentParams, { status: opt.value, page: '1' })}`}
               className={cn(
-                'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+                'border-2 border-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin',
                 active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/10'
+                  ? 'bg-terracotta text-cream shadow-mid'
+                  : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid'
               )}
               aria-current={active ? 'page' : undefined}
             >

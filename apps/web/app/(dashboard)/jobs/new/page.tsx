@@ -18,7 +18,11 @@ export const dynamic = 'force-dynamic';
  * back to the listing. The form itself is a client component; we fetch the
  * category list here on the server and pass it down as props.
  */
-export default async function NewJobPage() {
+export default async function NewJobPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
   await requireAuth();
   const profile = await getProfile();
 
@@ -55,6 +59,11 @@ export default async function NewJobPage() {
     name: c.name,
     slug: c.slug,
   }));
+  const sp = await searchParams;
+  const requestedCategory = sp.category?.trim();
+  const initialCategoryId = categories.find(
+    (c) => c.id === requestedCategory || c.slug === requestedCategory
+  )?.id;
 
   return (
     <div className="space-y-10">
@@ -84,7 +93,7 @@ export default async function NewJobPage() {
           Belum ada kategori tersedia. Silakan hubungi admin.
         </div>
       ) : (
-        <JobPostingForm categories={categories} />
+        <JobPostingForm categories={categories} initialCategoryId={initialCategoryId} />
       )}
     </div>
   );

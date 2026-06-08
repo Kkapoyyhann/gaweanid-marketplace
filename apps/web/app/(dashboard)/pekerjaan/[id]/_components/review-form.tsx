@@ -90,7 +90,7 @@ export function ReviewForm({ jobId, categoryName }: ReviewFormProps) {
               maxLength={500}
               rows={3}
               placeholder="Ceritakan pengalaman Anda..."
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="w-full rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
             />
           </div>
 

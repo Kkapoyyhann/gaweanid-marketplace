@@ -15,6 +15,7 @@ import {
   cn,
 } from '@gaweanid/ui';
 import { CreateJobInputSchema, type Urgency } from '@gaweanid/types';
+import { jobPostingSuccessHref } from '@/lib/routes';
 
 const LocationMapPicker = dynamic(
   () =>
@@ -42,6 +43,7 @@ export interface JobPostingFormCategory {
 
 export interface JobPostingFormProps {
   categories: JobPostingFormCategory[];
+  initialCategoryId?: string;
 }
 
 interface UrgencyOption {
@@ -77,12 +79,12 @@ function parseOptionalInt(value: string): number | undefined {
   return Number.isFinite(num) ? Math.round(num) : NaN;
 }
 
-export function JobPostingForm({ categories }: JobPostingFormProps) {
+export function JobPostingForm({ categories, initialCategoryId }: JobPostingFormProps) {
   const router = useRouter();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [categoryId, setCategoryId] = useState<string>(categories[0]?.id ?? '');
+  const [categoryId, setCategoryId] = useState<string>(initialCategoryId ?? categories[0]?.id ?? '');
   const [addressText, setAddressText] = useState('');
   const [location, setLocation] = useState<{ lat: number; lng: number } | undefined>(
     undefined
@@ -177,7 +179,7 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
       }
 
       const job = (await res.json()) as { id: string };
-      router.push(`/jobs/${job.id}`);
+      router.push(jobPostingSuccessHref(job));
     } catch {
       setSubmitError('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
     } finally {

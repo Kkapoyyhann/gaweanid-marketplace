@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -29,7 +29,7 @@ export default function PenggajianPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ org_id: orgId, limit: '50' });
     if (statusFilter) params.set('status', statusFilter);
@@ -37,9 +37,9 @@ export default function PenggajianPage() {
     const json = await res.json();
     setRecords(json.data ?? []);
     setLoading(false);
-  };
+  }, [orgId, statusFilter]);
 
-  useEffect(() => { load(); }, [orgId, statusFilter]);
+  useEffect(() => { void load(); }, [load]);
 
   const handleCalculate = async () => {
     if (!period) return;
@@ -53,14 +53,14 @@ export default function PenggajianPage() {
       body: JSON.stringify({ org_id: orgId, pay_period_start: start, pay_period_end: end }),
     });
     const json = await res.json();
-    if (!res.ok) { setError(json.message ?? 'Gagal menghitung penggajian'); } else { load(); }
+    if (!res.ok) { setError(json.message ?? 'Gagal menghitung penggajian'); } else { void load(); }
     setCalculating(false);
   };
 
   const handleApprove = async (id: string) => {
     if (!confirm('Setujui penggajian ini?')) return;
     await fetch(`/api/payroll/${id}/approve`, { method: 'PUT' });
-    load();
+    void load();
   };
 
   const totalNet = records.reduce((s, r) => s + (r.net_amount ?? 0), 0);
@@ -74,9 +74,9 @@ export default function PenggajianPage() {
         </div>
         <div className="flex items-center gap-3">
           <input type="month" value={period} onChange={(e) => setPeriod(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+            className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
           <button onClick={handleCalculate} disabled={calculating}
-            className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            className="border-2 border-ink bg-terracotta px-4 py-2 text-sm font-bold text-cream shadow-mid transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-thin disabled:opacity-50">
             {calculating ? 'Menghitung...' : '⚡ Hitung Penggajian'}
           </button>
         </div>
@@ -85,10 +85,10 @@ export default function PenggajianPage() {
       {error && <div className="rounded-md bg-destructive/10 border border-destructive/30 px-4 py-3 text-sm text-destructive">{error}</div>}
 
       {/* Filter */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {[['', 'Semua'], ['draft', 'Draft'], ['calculated', 'Dihitung'], ['approved', 'Disetujui'], ['paid', 'Dibayar']].map(([v, l]) => (
           <button key={v} onClick={() => setStatusFilter(v ?? '')}
-            className={`rounded-full px-4 py-1.5 text-xs font-medium border transition-colors ${statusFilter === v ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-accent border-input'}`}>
+            className={`border-2 border-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin ${statusFilter === v ? 'bg-terracotta text-cream shadow-mid' : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid'}`}>
             {l}
           </button>
         ))}
@@ -101,7 +101,7 @@ export default function PenggajianPage() {
         ) : records.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
             <p>Belum ada catatan penggajian.</p>
-            <p className="text-xs mt-1">Pilih periode dan klik "Hitung Penggajian".</p>
+            <p className="text-xs mt-1">Pilih periode dan klik &ldquo;Hitung Penggajian&rdquo;.</p>
           </div>
         ) : (
           <>

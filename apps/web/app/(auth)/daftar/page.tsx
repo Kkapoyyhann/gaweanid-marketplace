@@ -1,18 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@gaweanid/ui';
 
 import { signInWithEmail, signUpWithEmail } from '@/lib/auth/actions';
+import { getSafeRedirectTarget, isExternalUrl } from '@/lib/auth/role-redirect';
 
 type Role = 'CLIENT' | 'WORKER';
 
-export default function RegisterPage() {
+function parseRole(raw: string | null): Role {
+  return raw === 'WORKER' ? 'WORKER' : 'CLIENT';
+}
+
+function RegisterForm() {
   const router = useRouter();
-  const [role, setRole] = useState<Role>('CLIENT');
+  const params = useSearchParams();
+  const initialRole = useMemo(() => parseRole(params.get('role')), [params]);
+  const redirectOverride = getSafeRedirectTarget(params.get('next') ?? params.get('redirect'));
+
+  const [role, setRole] = useState<Role>(initialRole);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -41,7 +50,12 @@ export default function RegisterPage() {
     const loginResult = await signInWithEmail({ email, password });
     setPending(false);
     if (loginResult.ok) {
-      router.push(loginResult.redirectTo ?? (role === 'WORKER' ? '/dashboard/pekerja' : '/dashboard'));
+      const target = redirectOverride ?? loginResult.redirectTo ?? (role === 'WORKER' ? '/dashboard/pekerja' : '/dashboard');
+      if (isExternalUrl(target)) {
+        window.location.assign(target);
+        return;
+      }
+      router.push(target);
       router.refresh();
     } else {
       setNeedsConfirmation(true);
@@ -76,7 +90,7 @@ export default function RegisterPage() {
           <legend className="text-sm text-muted-foreground">
             Saya ingin mendaftar sebagai:
           </legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {(
               [
                 { value: 'CLIENT', title: 'Klien', desc: 'Saya butuh jasa pekerja' },
@@ -88,10 +102,10 @@ export default function RegisterPage() {
                 <label
                   key={opt.value}
                   className={[
-                    'cursor-pointer rounded-lg border p-4 text-left transition-colors',
+                    'relative cursor-pointer rounded-none border-2 p-4 text-left transition-all shadow-thin focus-within:ring-2 focus-within:ring-terracotta focus-within:ring-offset-2 focus-within:ring-offset-background',
                     checked
-                      ? 'border-primary bg-primary-50'
-                      : 'border-border hover:bg-muted',
+                      ? 'border-ink bg-terracotta text-cream shadow-mid'
+                      : 'border-ink bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid',
                   ].join(' ')}
                 >
                   <input
@@ -102,8 +116,15 @@ export default function RegisterPage() {
                     onChange={() => setRole(opt.value)}
                     className="sr-only"
                   />
-                  <span className="block text-sm font-semibold">{opt.title}</span>
-                  <span className="block text-xs text-muted-foreground">{opt.desc}</span>
+                  <span className="block pr-8 text-sm font-black uppercase tracking-wide">{opt.title}</span>
+                  <span className={checked ? 'mt-1 block text-xs font-medium text-cream/85' : 'mt-1 block text-xs font-medium text-ink-soft'}>
+                    {opt.desc}
+                  </span>
+                  {checked ? (
+                    <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center border-2 border-ink bg-saffron text-xs font-black leading-none text-ink shadow-thin" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : null}
                 </label>
               );
             })}
@@ -165,5 +186,13 @@ export default function RegisterPage() {
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={null}>
+      <RegisterForm />
+    </Suspense>
   );
 }

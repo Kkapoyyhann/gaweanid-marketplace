@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
@@ -25,7 +25,7 @@ export default function KehadiranPage() {
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]!);
   const [statusFilter, setStatusFilter] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ org_id: orgId, date_from: dateFrom, date_to: dateTo, limit: '50' });
     if (statusFilter) params.set('status', statusFilter);
@@ -33,9 +33,9 @@ export default function KehadiranPage() {
     const json = await res.json();
     setLogs(json.data ?? []);
     setLoading(false);
-  };
+  }, [dateFrom, dateTo, orgId, statusFilter]);
 
-  useEffect(() => { load(); }, [orgId, dateFrom, dateTo, statusFilter]);
+  useEffect(() => { void load(); }, [load]);
 
   const formatDuration = (clockIn: string, clockOut: string | null) => {
     if (!clockOut) return 'Aktif';
@@ -55,15 +55,15 @@ export default function KehadiranPage() {
         <div className="flex items-center gap-2">
           <label className="text-sm font-medium text-muted-foreground">Dari:</label>
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+            className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
         </div>
         <div className="flex items-center gap-2">
           <label className="text-sm font-medium text-muted-foreground">Sampai:</label>
           <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-3 text-sm" />
+            className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
         </div>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm">
+          className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
           <option value="">Semua Status</option>
           {Object.entries(STATUS_MAP).map(([v, { label }]) => (
             <option key={v} value={v}>{label}</option>

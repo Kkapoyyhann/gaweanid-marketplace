@@ -81,7 +81,7 @@ export default function BuatOrganisasiPage() {
                 id="business-type"
                 value={form.business_type}
                 onChange={(e) => setForm((f) => ({ ...f, business_type: e.target.value }))}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               >
                 {BUSINESS_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -97,7 +97,7 @@ export default function BuatOrganisasiPage() {
                 placeholder="Alamat kantor atau operasional"
                 value={form.address}
                 onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none"
+                className="flex min-h-[100px] w-full resize-none rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               />
             </div>
 

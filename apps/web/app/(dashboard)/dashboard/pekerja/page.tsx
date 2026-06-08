@@ -143,7 +143,7 @@ export default async function WorkerDashboardPage() {
 
         {active.length === 0 ? (
           <div className="border-2 border-dashed border-ink/30 p-8 text-center" data-testid="active-jobs-empty">
-            <p className="font-serif italic text-xl text-ink-soft mb-2">"Tidak ada pekerjaan aktif."</p>
+            <p className="font-serif italic text-xl text-ink-soft mb-2">Tidak ada pekerjaan aktif.</p>
             <div className="w-10 h-[2px] bg-ink/20 mx-auto my-3" />
             <p className="text-sm text-ink-soft">Cari pekerjaan baru di bawah ini!</p>
           </div>
@@ -180,7 +180,7 @@ export default async function WorkerDashboardPage() {
 
         {history.length === 0 ? (
           <div className="border-2 border-dashed border-ink/30 p-8 text-center">
-            <p className="font-serif italic text-xl text-ink-soft">"Belum ada riwayat pekerjaan."</p>
+            <p className="font-serif italic text-xl text-ink-soft">Belum ada riwayat pekerjaan.</p>
           </div>
         ) : (
           <div className="border-2 border-ink shadow-mid overflow-hidden">

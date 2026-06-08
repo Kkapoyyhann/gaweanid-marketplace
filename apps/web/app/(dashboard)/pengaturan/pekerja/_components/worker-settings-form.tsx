@@ -116,7 +116,7 @@ export function WorkerSettingsForm({
             rows={4}
             maxLength={1000}
             placeholder="Ceritakan pengalaman dan keahlian Anda..."
-            className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-[120px] w-full rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
           />
@@ -138,10 +138,10 @@ export function WorkerSettingsForm({
                   type="button"
                   onClick={() => toggleCategory(c.id)}
                   className={
-                    'rounded-full border px-3 py-1 text-sm transition ' +
+                    'border-2 border-ink px-3 py-1 text-xs font-bold uppercase tracking-wider transition-all shadow-thin ' +
                     (active
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-input bg-background hover:bg-secondary')
+                      ? 'bg-terracotta text-cream shadow-mid'
+                      : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid')
                   }
                   data-testid="category-pill"
                 >

@@ -10,6 +10,7 @@ import {
 } from '@gaweanid/ui';
 import {
   ProfileUpdateSchema,
+  WorkerOnboardingSchema,
   WorkerUpdateSchema,
   type ProfileUpdate,
   type WorkerUpdate,
@@ -181,7 +182,13 @@ export function ProfileEditForm({
           ...(location ? { location } : {}),
         };
 
-        const workerParsed = WorkerUpdateSchema.safeParse(workerPayload);
+        const workerParsed = workerProfile
+          ? WorkerUpdateSchema.safeParse(workerPayload)
+          : WorkerOnboardingSchema.safeParse({
+              ...workerPayload,
+              category_ids: selectedCategoryIds,
+              location,
+            });
         if (!workerParsed.success) {
           const fieldErrors = workerParsed.error.flatten().fieldErrors;
           const next: WorkerFieldErrors = {};
@@ -193,8 +200,8 @@ export function ProfileEditForm({
           return;
         }
 
-        const workerRes = await fetch('/api/workers/me', {
-          method: 'PUT',
+        const workerRes = await fetch(workerProfile ? '/api/workers/me' : '/api/workers/onboard', {
+          method: workerProfile ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(workerParsed.data),
         });
@@ -219,6 +226,9 @@ export function ProfileEditForm({
       }
       setAvatarFile(null);
       setSuccess(true);
+      if (isWorker && !workerProfile) {
+        window.location.reload();
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Gagal menyimpan profil';
       setFormError(message);
@@ -257,10 +267,10 @@ export function ProfileEditForm({
             <img
               src={avatarPreview}
               alt={`Foto avatar ${fullName || profile.full_name}`}
-              className="h-20 w-20 rounded-full object-cover"
+              className="h-20 w-20 border-2 border-ink object-cover shadow-thin"
             />
           ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+            <div className="flex h-20 w-20 items-center justify-center border-2 border-ink bg-paper-2 text-sm font-black text-ink shadow-thin">
               {fullName.slice(0, 2).toUpperCase() || 'GA'}
             </div>
           )}
@@ -272,7 +282,7 @@ export function ProfileEditForm({
               accept="image/jpeg,image/png,image/webp"
               onChange={handleAvatarChange}
               data-testid="avatar-input"
-              className="block text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary-700"
+              className="block text-sm font-medium text-ink-soft file:mr-3 file:rounded-none file:border-2 file:border-ink file:bg-terracotta file:px-4 file:py-2 file:text-sm file:font-bold file:text-cream file:shadow-thin hover:file:bg-saffron hover:file:text-ink"
             />
             <span className="text-xs text-muted-foreground">
               Maksimal 2MB (JPG, PNG, atau WEBP).
@@ -314,7 +324,7 @@ export function ProfileEditForm({
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             rows={3}
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-[100px] w-full rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta disabled:cursor-not-allowed disabled:opacity-50"
           />
         </Field>
       </section>
@@ -336,7 +346,7 @@ export function ProfileEditForm({
               onChange={(e) => setBio(e.target.value)}
               rows={4}
               placeholder="Ceritakan pengalaman dan keahlian Anda."
-              className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-[120px] w-full rounded-none border-2 border-ink bg-paper px-4 py-3 text-sm text-ink placeholder:text-ink-soft/40 shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
             />
           </Field>
 
@@ -351,7 +361,7 @@ export function ProfileEditForm({
                   return (
                     <label
                       key={category.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm"
+                      className={`flex cursor-pointer items-center gap-2 border-2 border-ink px-3 py-2 text-sm font-bold shadow-thin transition-all ${checked ? 'bg-terracotta text-cream shadow-mid' : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid'}`}
                     >
                       <input
                         type="checkbox"
@@ -359,7 +369,7 @@ export function ProfileEditForm({
                         value={category.id}
                         checked={checked}
                         onChange={() => toggleCategory(category.id)}
-                        className="h-4 w-4 rounded border-border accent-primary"
+                        className="h-4 w-4 rounded-none border-2 border-ink accent-terracotta"
                       />
                       <span>{category.name}</span>
                     </label>

@@ -224,12 +224,12 @@ export default function PaymentStatusPage() {
             ) : null}
           </div>
 
-          {/* Pending: countdown + copy VA */}
+              {/* Pending: countdown + copy reference */}
           {isPending ? (
             <div className="w-full space-y-3">
               <CountdownTimer expiryMinutes={60} />
               <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-center">
-                <p className="text-xs text-muted-foreground mb-1">Nomor Virtual Account / Referensi</p>
+                <p className="text-xs text-muted-foreground mb-1">Referensi transaksi</p>
                 <p className="text-sm font-mono font-medium break-all">{transaction.id}</p>
                 <Button
                   variant="outline"

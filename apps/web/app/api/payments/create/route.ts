@@ -36,7 +36,8 @@ export async function POST(req: Request) {
       supabase,
       input.job_id,
       amount,
-      user.email ?? undefined
+      user.email ?? undefined,
+      input.payment_method
     );
 
     return ok(

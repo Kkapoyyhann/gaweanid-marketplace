@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -13,6 +13,12 @@ const STATUS_COLORS: Record<string, string> = {
 interface Shift {
   id: string; title: string; worker_id: string; start_time: string; end_time: string;
   status: string; location_name: string | null;
+}
+
+interface Member {
+  user_id: string;
+  role: string;
+  profiles?: { full_name: string | null };
 }
 
 const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -28,6 +34,7 @@ function getWeekDates(weekStart: Date) {
 export default function JadwalPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [weekStart, setWeekStart] = useState(() => {
     const d = new Date();
@@ -42,16 +49,30 @@ export default function JadwalPage() {
 
   const weekDates = getWeekDates(weekStart);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const weekStr = weekStart.toISOString().split('T')[0];
     const res = await fetch(`/api/shifts?org_id=${orgId}&week=${weekStr}`);
     const json = await res.json();
     setShifts(json.data ?? []);
     setLoading(false);
-  };
+  }, [orgId, weekStart]);
 
-  useEffect(() => { load(); }, [orgId, weekStart]);
+  useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    async function loadMembers() {
+      const res = await fetch(`/api/organizations/${orgId}/members`);
+      const json = await res.json().catch(() => ({}));
+      const rows = (json.data ?? []) as Member[];
+      setMembers(rows);
+      setAddForm((form) => ({
+        ...form,
+        worker_id: form.worker_id || rows[0]?.user_id || '',
+      }));
+    }
+    void loadMembers();
+  }, [orgId]);
 
   const prevWeek = () => { const d = new Date(weekStart); d.setDate(d.getDate() - 7); setWeekStart(d); };
   const nextWeek = () => { const d = new Date(weekStart); d.setDate(d.getDate() + 7); setWeekStart(d); };
@@ -69,14 +90,14 @@ export default function JadwalPage() {
     const res = await fetch('/api/shifts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const json = await res.json();
     if (!res.ok) { setAddError(json.message ?? 'Gagal membuat jadwal'); setAddLoading(false); return; }
-    setShowAdd(false); setAddForm({ worker_id: '', title: '', start_time: '', end_time: '', location_name: '' }); load();
+    setShowAdd(false); setAddForm({ worker_id: '', title: '', start_time: '', end_time: '', location_name: '' }); void load();
     setAddLoading(false);
   };
 
   const handleCancel = async (id: string) => {
     if (!confirm('Batalkan jadwal ini?')) return;
     await fetch(`/api/shifts/${id}`, { method: 'DELETE' });
-    load();
+    void load();
   };
 
   const weekLabel = `${weekDates[0]!.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} – ${weekDates[6]!.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
@@ -89,10 +110,10 @@ export default function JadwalPage() {
           <p className="text-sm text-muted-foreground">{weekLabel}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={prevWeek} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">← Prev</button>
-          <button onClick={thisWeek} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Minggu Ini</button>
-          <button onClick={nextWeek} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-accent">Next →</button>
-          <button onClick={() => setShowAdd(true)} className="rounded-lg bg-primary px-4 py-1.5 text-sm text-primary-foreground hover:bg-primary/90">
+          <button onClick={prevWeek} className="border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid">← Prev</button>
+          <button onClick={thisWeek} className="border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid">Minggu Ini</button>
+          <button onClick={nextWeek} className="border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid">Next →</button>
+          <button onClick={() => setShowAdd(true)} className="border-2 border-ink bg-terracotta px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-cream shadow-mid transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-thin">
             + Tambah Jadwal
           </button>
         </div>
@@ -105,8 +126,27 @@ export default function JadwalPage() {
             <h2 className="text-lg font-semibold">Tambah Jadwal Shift</h2>
             {addError && <p className="text-sm text-destructive bg-destructive/10 rounded p-2">{addError}</p>}
             <form onSubmit={handleAdd} className="space-y-3">
+              <div>
+                <label htmlFor="shift-worker" className="text-sm font-medium">Pekerja</label>
+                <select
+                  id="shift-worker"
+                  required
+                  value={addForm.worker_id}
+                  onChange={(e) => setAddForm((f) => ({ ...f, worker_id: e.target.value }))}
+                  className="mt-1 flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
+                >
+                  {members.length === 0 ? (
+                    <option value="">Belum ada anggota</option>
+                  ) : (
+                    members.map((member) => (
+                      <option key={member.user_id} value={member.user_id}>
+                        {member.profiles?.full_name ?? `Pengguna #${member.user_id.slice(0, 8)}`} · {member.role}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
               {[
-                { id: 'shift-worker', label: 'ID Pekerja', key: 'worker_id', placeholder: 'UUID pekerja', type: 'text' },
                 { id: 'shift-title', label: 'Judul Shift', key: 'title', placeholder: 'Contoh: Shift Pagi', type: 'text' },
                 { id: 'shift-start', label: 'Mulai', key: 'start_time', placeholder: '', type: 'datetime-local' },
                 { id: 'shift-end', label: 'Selesai', key: 'end_time', placeholder: '', type: 'datetime-local' },
@@ -117,12 +157,12 @@ export default function JadwalPage() {
                   <input id={id} type={type} placeholder={placeholder} required={key !== 'location_name'}
                     value={(addForm as Record<string, string>)[key]}
                     onChange={(e) => setAddForm((f) => ({ ...f, [key]: e.target.value }))}
-                    className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+                    className="mt-1 flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
                 </div>
               ))}
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowAdd(false)} className="flex-1 rounded-lg border px-4 py-2 text-sm">Batal</button>
-                <button type="submit" disabled={addLoading} className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">
+                <button type="button" onClick={() => setShowAdd(false)} className="flex-1 border-2 border-ink bg-paper px-4 py-2 text-sm font-bold text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid">Batal</button>
+                <button type="submit" disabled={addLoading} className="flex-1 border-2 border-ink bg-terracotta px-4 py-2 text-sm font-bold text-cream shadow-mid disabled:opacity-50">
                   {addLoading ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
