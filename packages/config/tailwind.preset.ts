@@ -1,11 +1,6 @@
 /**
  * Shared Tailwind CSS preset for GaweanID.
- * Apps and the @gaweanid/ui package extend this preset so the theme stays consistent.
- *
- * Brand spec (from planning/00-overview.md and T8):
- *   - Primary  : deep blue   #1E40AF
- *   - Accent   : warm orange #F97316
- *   - Font     : Inter / Plus Jakarta Sans
+ * Updated to match the playful "Pameran Bermain" Museum Mpu Tantular aesthetic.
  */
 import type { Config } from 'tailwindcss';
 
@@ -21,63 +16,66 @@ const preset: Partial<Config> = {
     },
     extend: {
       colors: {
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
+        background: '#FBF3E2', // paper
+        foreground: '#2A1B12', // ink
+        surface: '#F4E5C9', // paper-2
+        border: '#2A1B12', // ink border
+        input: '#2A1B12',
+        ring: '#D14B2C', // terracotta ring
         primary: {
-          DEFAULT: '#1E40AF',
-          foreground: '#FFFFFF',
-          50: '#EFF6FF',
-          100: '#DBEAFE',
-          500: '#3B82F6',
-          600: '#2563EB',
-          700: '#1D4ED8',
-          800: '#1E40AF',
-          900: '#1E3A8A',
+          DEFAULT: '#D14B2C', // terracotta
+          foreground: '#FBF3E2',
         },
-        accent: {
-          DEFAULT: '#F97316',
-          foreground: '#FFFFFF',
-          50: '#FFF7ED',
-          100: '#FFEDD5',
-          500: '#F97316',
-          600: '#EA580C',
-          700: '#C2410C',
+        secondary: {
+          DEFAULT: '#F2A23C', // saffron
+          foreground: '#2A1B12',
         },
         muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))',
+          DEFAULT: '#F4E5C9',
+          foreground: '#5C4634', // ink-soft
         },
         destructive: {
-          DEFAULT: '#DC2626',
-          foreground: '#FFFFFF',
+          DEFAULT: '#D14B2C',
+          foreground: '#FBF3E2',
         },
         success: {
-          DEFAULT: '#16A34A',
-          foreground: '#FFFFFF',
+          DEFAULT: '#3F8E6A', // jade
+          foreground: '#FBF3E2',
         },
         warning: {
-          DEFAULT: '#F59E0B',
-          foreground: '#0F172A',
+          DEFAULT: '#F2A23C',
+          foreground: '#2A1B12',
         },
+        ink: {
+          DEFAULT: '#2A1B12',
+          soft: '#5C4634',
+        },
+        paper: {
+          DEFAULT: '#FBF3E2',
+          2: '#F4E5C9',
+        },
+        terracotta: '#D14B2C',
+        saffron: '#F2A23C',
+        indigo: '#1F3A8A',
+        jade: '#3F8E6A',
+        rose: '#E9B7B0',
+        cream: '#FFF7E5',
       },
       fontFamily: {
-        sans: [
-          'Inter',
-          'Plus Jakarta Sans',
-          'system-ui',
-          '-apple-system',
-          'Segoe UI',
-          'Roboto',
-          'sans-serif',
-        ],
+        sans: ['var(--font-outfit)', 'Outfit', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-fraunces)', 'Fraunces', 'Georgia', 'serif'],
+        mono: ['var(--font-jetbrains-mono)', 'JetBrains Mono', 'monospace'],
       },
       borderRadius: {
-        lg: '0.625rem',
-        md: '0.5rem',
-        sm: '0.375rem',
+        lg: '28px',
+        md: '18px',
+        sm: '10px',
+        pill: '999px',
+      },
+      boxShadow: {
+        thick: '8px 8px 0 #2A1B12',
+        mid: '4px 4px 0 #2A1B12',
+        thin: '2px 2px 0 #2A1B12',
       },
     },
   },

@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  Textarea,
   cn,
 } from '@gaweanid/ui';
 import { CreateJobInputSchema, type Urgency } from '@gaweanid/types';
@@ -214,10 +215,10 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="description" className="text-sm font-medium text-foreground">
+            <label htmlFor="description" className="text-sm font-bold text-ink">
               Deskripsi
             </label>
-            <textarea
+            <Textarea
               id="description"
               name="description"
               rows={5}
@@ -228,20 +229,18 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
               required
               aria-invalid={errors.description ? true : undefined}
               aria-describedby={errors.description ? 'description-error' : undefined}
-              className={cn(
-                'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'
-              )}
+              className="resize-none"
             />
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span id="description-error" className="text-destructive">
+            <div className="flex items-center justify-between text-xs text-ink-soft">
+              <span id="description-error" className="text-destructive font-bold">
                 {errors.description ?? ''}
               </span>
-              <span aria-hidden="true">{description.length} / 1000</span>
+              <span aria-hidden="true" className="font-medium">{description.length} / 1000</span>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="category_id" className="text-sm font-medium text-foreground">
+            <label htmlFor="category_id" className="text-sm font-bold text-ink">
               Kategori
             </label>
             <select
@@ -252,7 +251,7 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
               required
               aria-invalid={errors.category_id ? true : undefined}
               aria-describedby={errors.category_id ? 'category-error' : undefined}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-12 w-full rounded-none border-2 border-ink bg-paper px-4 py-2 text-sm text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta disabled:cursor-not-allowed disabled:opacity-50 appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%232A1B12%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:0.65rem_auto] bg-[right_1rem_center] bg-no-repeat pr-10"
             >
               <option value="" disabled>
                 Pilih kategori
@@ -264,7 +263,7 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
               ))}
             </select>
             {errors.category_id ? (
-              <p id="category-error" className="text-xs text-destructive">
+              <p id="category-error" className="text-xs text-destructive font-bold">
                 {errors.category_id}
               </p>
             ) : null}
@@ -372,9 +371,9 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
             </div>
           </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-foreground">Kapan dibutuhkan?</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-bold text-ink">Kapan dibutuhkan?</legend>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {URGENCY_OPTIONS.map((option, idx) => {
                 const active = urgencyIndex === idx;
                 return (
@@ -384,11 +383,10 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
                     aria-pressed={active}
                     onClick={() => setUrgencyIndex(idx)}
                     className={cn(
-                      'rounded-md border px-3 py-2 text-sm font-medium transition-colors',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'border-2 border-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin hover:-translate-y-0.5 hover:shadow-mid rounded-none',
                       active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/10'
+                        ? 'bg-terracotta text-cream'
+                        : 'bg-paper text-ink hover:bg-paper-2'
                     )}
                   >
                     {option.label}
@@ -396,8 +394,8 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {URGENCY_OPTIONS[urgencyIndex]?.description}
+            <p className="text-xs font-medium text-ink-soft">
+              * {URGENCY_OPTIONS[urgencyIndex]?.description}
             </p>
           </fieldset>
         </CardContent>
@@ -406,13 +404,13 @@ export function JobPostingForm({ categories }: JobPostingFormProps) {
       {submitError ? (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="border-2 border-ink bg-rose text-ink px-4 py-3 text-sm font-bold shadow-thin"
         >
-          {submitError}
+          ⚠️ {submitError}
         </div>
       ) : null}
 
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex items-center justify-end gap-3 pt-2">
         <Button type="submit" disabled={submitting}>
           {submitting ? 'Memposting…' : 'Posting Pekerjaan'}
         </Button>

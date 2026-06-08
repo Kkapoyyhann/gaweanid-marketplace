@@ -4,17 +4,18 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors',
+  'inline-flex items-center rounded-none border-2 border-ink px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-widest transition-colors',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground',
-        accent: 'border-transparent bg-accent text-accent-foreground',
-        secondary: 'border-transparent bg-muted text-muted-foreground',
-        outline: 'text-foreground',
-        success: 'border-transparent bg-green-600 text-white',
-        warning: 'border-transparent bg-yellow-500 text-white',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
+        default: 'bg-saffron text-ink',
+        accent: 'bg-indigo text-cream',
+        secondary: 'bg-jade text-cream',
+        outline: 'border-2 border-ink text-ink bg-transparent',
+        success: 'bg-paper-2 text-ink',
+        warning: 'bg-jade text-cream',
+        destructive: 'bg-rose text-ink',
+        category: 'bg-paper-2 text-ink border border-ink/30',
       },
     },
     defaultVariants: {

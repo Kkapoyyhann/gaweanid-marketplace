@@ -63,13 +63,13 @@ export function JobCard({ job, href, className }: JobCardProps) {
     <article
       data-testid="job-card"
       className={cn(
-        'flex flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors',
-        href && 'hover:border-primary/50 hover:bg-accent/5',
+        'flex flex-col gap-3 rounded-none border-2 border-ink bg-paper p-5 transition-all shadow-thin',
+        href && 'hover:shadow-mid hover:-translate-y-0.5 hover:bg-paper-2/20',
         className
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 flex-1 text-base font-semibold leading-snug text-foreground">
+        <h3 className="min-w-0 flex-1 text-base font-bold leading-snug text-ink font-serif">
           {job.title}
         </h3>
         <StatusBadge status={job.status} />
@@ -81,17 +81,17 @@ export function JobCard({ job, href, className }: JobCardProps) {
       </div>
 
       {job.address_text ? (
-        <p className="line-clamp-1 text-sm text-muted-foreground">{job.address_text}</p>
+        <p className="line-clamp-1 text-xs font-medium text-ink-soft">📍 {job.address_text}</p>
       ) : null}
 
-      <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+      <div className="mt-auto flex items-center justify-between gap-3 pt-2 border-t border-ink/10">
         <span
-          className="text-sm font-semibold text-foreground"
+          className="text-sm font-bold text-ink"
           data-testid="job-card-budget"
         >
           {formatBudget(job.budget_min, job.budget_max)}
         </span>
-        <span className="text-xs text-muted-foreground">{timeAgo(job.created_at)}</span>
+        <span className="text-[0.7rem] font-medium text-ink-soft">{timeAgo(job.created_at)}</span>
       </div>
     </article>
   );
@@ -99,7 +99,7 @@ export function JobCard({ job, href, className }: JobCardProps) {
   if (!href) return content;
 
   return (
-    <a href={href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+    <a href={href} className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-none">
       {content}
     </a>
   );

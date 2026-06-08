@@ -1,1 +1,82 @@
 @import '@gaweanid/ui/styles.css';
+
+/* Marker/brushstroke highlight — mirrors museum-mpu-tantular .brush class.
+   Places a thick saffron band behind the bottom 35% of the text using a
+   CSS gradient, giving the impression of a felt-tip highlighter.
+   IMPORTANT: text inside must always be text-ink (dark), never terracotta.
+   The saffron shows through as background, not as text color. */
+.brush {
+  position: relative;
+  background-image: linear-gradient(
+    transparent 58%,
+    #F2A23C 58%,
+    #F2A23C 90%,
+    transparent 90%
+  );
+  background-repeat: no-repeat;
+  padding: 0 0.12em;
+  display: inline;
+}
+
+/* ============================================================
+   Typography — matches museum-mpu-tantular font system exactly
+   Fraunces (serif, variable) = headings, brand, metrics numbers
+   Outfit (sans) = body, labels, UI text, eyebrows
+   ============================================================ */
+
+/* All headings: Fraunces with optical-size axis for editorial weight */
+h1, h2, h3, h4 {
+  font-family: var(--font-fraunces), 'Fraunces', Georgia, serif;
+  letter-spacing: -0.02em;
+  color: #2A1B12;
+  margin-top: 0;
+}
+
+/* h1: Hero display — clamp(2.5rem, 6vw, 5.5rem), opsz 144, wght 800 */
+h1 {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-variation-settings: "opsz" 144, "wght" 800;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  max-width: 14ch;
+  margin-bottom: 1rem;
+}
+
+/* h2: Section headings — clamp(2rem, 4.6vw, 3.85rem), opsz 96, wght 700 */
+h2 {
+  font-size: clamp(2rem, 4.6vw, 3.85rem);
+  font-variation-settings: "opsz" 96, "wght" 700;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.022em;
+  margin-bottom: 1rem;
+  max-width: 18ch;
+}
+
+/* h3: Card headings — clamp(1.2rem, 1.9vw, 1.65rem), opsz 36, wght 700 */
+h3 {
+  font-size: clamp(1.2rem, 1.9vw, 1.65rem);
+  font-variation-settings: "opsz" 36, "wght" 700;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0 0 0.5rem;
+}
+
+/* Body text — matches museum p rule exactly */
+p {
+  margin-top: 0;
+  color: #5C4634;
+  line-height: 1.62;
+  font-size: 1rem;
+}
+
+/* Eyebrow label caps — Outfit, tight uppercase tracking, 0.72rem */
+.eyebrow-label {
+  font-family: var(--font-outfit), 'Outfit', system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5C4634;
+}
