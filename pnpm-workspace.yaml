@@ -6,8 +6,3 @@ packages:
 # Newer 2.106+ introduced a new generic type system that breaks ssr 0.5.2 typings.
 overrides:
   "@supabase/supabase-js": "2.47.10"
-
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-  - unrs-resolver
