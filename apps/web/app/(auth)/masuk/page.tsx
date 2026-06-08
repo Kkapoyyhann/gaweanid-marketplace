@@ -11,13 +11,14 @@ import {
   requestPhoneOtp,
   verifyPhoneOtp,
 } from '@/lib/auth/actions';
+import { getSafeRedirectTarget, isExternalUrl } from '@/lib/auth/role-redirect';
 
 type Tab = 'email' | 'phone';
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const redirectOverride = params.get('redirect');
+  const redirectOverride = getSafeRedirectTarget(params.get('redirect'));
 
   const [tab, setTab] = useState<Tab>('email');
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +35,10 @@ function LoginForm() {
 
   function navigateAfterAuth(roleRedirect: string | undefined) {
     const target = redirectOverride ?? roleRedirect ?? '/dashboard';
+    if (isExternalUrl(target)) {
+      window.location.assign(target);
+      return;
+    }
     router.push(target);
     router.refresh();
   }

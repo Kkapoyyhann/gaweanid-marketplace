@@ -27,6 +27,17 @@ export const metadata: Metadata = {
   title: 'GaweanID — Temukan Jasa Terpercaya di Sekitarmu',
   description:
     'Marketplace yang menghubungkan pekerja informal terpercaya dengan klien di seluruh Indonesia.',
+  icons: {
+    icon: '/favicon.ico',
+  },
+  openGraph: {
+    title: 'GaweanID — Temukan Jasa Terpercaya di Sekitarmu',
+    description:
+      'Cari pekerja informal terpercaya, posting pekerjaan, dan bayar aman setelah pekerjaan selesai.',
+    type: 'website',
+    locale: 'id_ID',
+    siteName: 'GaweanID',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

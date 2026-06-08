@@ -14,6 +14,7 @@ import {
 
 import { getProfile } from '@/lib/auth/server';
 import { getServerSupabase } from '@/lib/supabase/server';
+import { buildCategoryJobHref } from '@/lib/routes';
 import { ReviewList } from './_components/review-list';
 
 interface PageProps {
@@ -77,7 +78,7 @@ export default async function WorkerProfilePage({ params }: PageProps) {
             </p>
           </div>
           {isClient ? (
-            <Link href="/pekerjaan/baru" className={buttonVariants()}>
+            <Link href={buildCategoryJobHref(categories[0]?.slug)} className={buttonVariants()}>
               Buat Pekerjaan
             </Link>
           ) : null}

@@ -11,7 +11,7 @@ import {
 } from '@gaweanid/types';
 import type { UserRole } from '@gaweanid/db';
 
-import { dashboardPathForRole } from './role-redirect';
+import { dashboardDestinationForRole } from './role-redirect';
 import { getSupabaseServerClient } from './server';
 import { requireEnv, SUPABASE_URL_ENV } from '@/lib/env';
 
@@ -36,7 +36,7 @@ async function resolveRoleRedirect(): Promise<string> {
     .select('role')
     .eq('id', user.id)
     .single();
-  return dashboardPathForRole((data as { role?: UserRole } | null)?.role);
+  return dashboardDestinationForRole((data as { role?: UserRole } | null)?.role);
 }
 
 export async function getPostAuthRedirect(): Promise<string> {

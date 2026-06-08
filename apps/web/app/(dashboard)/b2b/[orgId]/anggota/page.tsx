@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -21,19 +21,19 @@ export default function AnggotaPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [showInvite, setShowInvite] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ user_id: '', role: 'viewer' });
+  const [inviteForm, setInviteForm] = useState({ identifier: '', role: 'viewer' });
   const [inviteLoading, setInviteLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const res = await fetch(`/api/organizations/${orgId}/members`);
     const json = await res.json();
     setMembers(json.data ?? []);
     setLoading(false);
-  };
+  }, [orgId]);
 
-  useEffect(() => { load(); }, [orgId]);
+  useEffect(() => { void load(); }, [load]);
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,14 +44,14 @@ export default function AnggotaPage() {
     });
     const json = await res.json();
     if (!res.ok) { setError(json.message ?? 'Gagal mengundang'); setInviteLoading(false); return; }
-    setShowInvite(false); setInviteForm({ user_id: '', role: 'viewer' }); load();
+    setShowInvite(false); setInviteForm({ identifier: '', role: 'viewer' }); void load();
     setInviteLoading(false);
   };
 
   const handleRemove = async (memberId: string) => {
     if (!confirm('Hapus anggota ini?')) return;
     await fetch(`/api/organizations/${orgId}/members/${memberId}`, { method: 'DELETE' });
-    load();
+    void load();
   };
 
   const handleRoleChange = async (memberId: string, role: string) => {
@@ -59,7 +59,7 @@ export default function AnggotaPage() {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role }),
     });
-    load();
+    void load();
   };
 
   return (
@@ -85,19 +85,22 @@ export default function AnggotaPage() {
             {error && <p className="text-sm text-destructive">{error}</p>}
             <form onSubmit={handleInvite} className="space-y-3">
               <div>
-                <label className="text-sm font-medium">ID Pengguna</label>
+                <label className="text-sm font-medium">Email atau nomor HP anggota</label>
                 <input
-                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                  placeholder="UUID pengguna"
-                  value={inviteForm.user_id}
-                  onChange={(e) => setInviteForm((f) => ({ ...f, user_id: e.target.value }))}
+                  className="mt-1 flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
+                  placeholder="contoh: anggota@email.com atau 08123456789"
+                  value={inviteForm.identifier}
+                  onChange={(e) => setInviteForm((f) => ({ ...f, identifier: e.target.value }))}
                   required
                 />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Anggota harus sudah memiliki akun GaweanID.
+                </p>
               </div>
               <div>
                 <label className="text-sm font-medium">Peran</label>
                 <select
-                  className="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                  className="mt-1 flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
                   value={inviteForm.role}
                   onChange={(e) => setInviteForm((f) => ({ ...f, role: e.target.value }))}
                 >
@@ -151,7 +154,7 @@ export default function AnggotaPage() {
                       <select
                         value={m.role}
                         onChange={(e) => handleRoleChange(m.id, e.target.value)}
-                        className={`text-xs font-medium px-2 py-1 rounded-full border-0 outline-none cursor-pointer ${ROLE_COLORS[m.role]}`}
+                        className={`border-2 border-ink px-2 py-1 text-xs font-bold uppercase tracking-wider shadow-thin outline-none cursor-pointer ${ROLE_COLORS[m.role]}`}
                       >
                         {['viewer', 'manager', 'admin'].map((r) => (
                           <option key={r} value={r}>{ROLE_LABELS[r]}</option>

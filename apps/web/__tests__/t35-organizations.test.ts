@@ -63,6 +63,19 @@ describe('T35 — B2B Organization Schemas', () => {
       if (result.success) expect(result.data.role).toBe('viewer');
     });
 
+    it('accepts email or phone identifier without requiring a UUID in the UI', () => {
+      const result = InviteMemberSchema.safeParse({
+        identifier: 'anggota@example.com',
+        role: 'viewer',
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it('requires either user_id or identifier', () => {
+      const result = InviteMemberSchema.safeParse({ role: 'viewer' });
+      expect(result.success).toBe(false);
+    });
+
     it('does not allow role=owner via invite', () => {
       // owner role is not in InviteMemberSchema enum (only admin/manager/viewer allowed via invite)
       // OrgRole includes owner but InviteMember defaults viewer

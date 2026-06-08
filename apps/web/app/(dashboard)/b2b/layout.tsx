@@ -67,7 +67,7 @@ export default async function B2BLayout({ children }: B2BLayoutProps) {
             <Link
               key={org.id}
               href={`/b2b/${org.id}`}
-              className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              className="border-2 border-ink bg-paper px-3 py-1.5 text-xs font-bold uppercase tracking-wider shadow-thin transition-all hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid"
             >
               {org.name}
             </Link>
@@ -76,12 +76,12 @@ export default async function B2BLayout({ children }: B2BLayoutProps) {
       )}
 
       {/* Sub-nav for the first org (fallback) */}
-      <nav className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/30 p-1">
+      <nav className="flex flex-wrap gap-2 border-2 border-ink bg-paper p-2 shadow-thin">
         {B2B_NAV.map((item) => (
           <Link
             key={item.href}
             href={`/b2b/${firstOrg.id}${item.href}`}
-            className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-background hover:shadow-sm"
+            className="border-2 border-ink bg-paper-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-ink shadow-thin transition-all hover:-translate-y-0.5 hover:bg-saffron hover:shadow-mid"
           >
             {item.label}
           </Link>

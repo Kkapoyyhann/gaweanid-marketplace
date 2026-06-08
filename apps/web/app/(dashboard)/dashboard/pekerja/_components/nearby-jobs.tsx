@@ -56,7 +56,7 @@ export function NearbyJobs() {
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           aria-label="Filter kategori"
-          className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+          className="rounded-none border-2 border-ink bg-paper px-3 py-1.5 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
         >
           <option value="">Semua kategori</option>
           {categories.map((c) => (

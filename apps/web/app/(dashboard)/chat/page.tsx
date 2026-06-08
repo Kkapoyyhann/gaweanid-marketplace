@@ -13,6 +13,13 @@ interface SearchParams {
   filter?: string;
 }
 
+interface ConversationRpcClient {
+  rpc(
+    fn: 'get_conversations_for_user',
+    args: { p_user_id: string }
+  ): Promise<{ data: ConversationListItem[] | null; error: unknown }>;
+}
+
 export default async function ChatListPage({
   searchParams,
 }: {
@@ -33,8 +40,7 @@ export default async function ChatListPage({
   // Try RPC first, fall back to manual query
   let conversations: ConversationListItem[] = [];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rpcResult = await (supabase as any).rpc('get_conversations_for_user', {
+  const rpcResult = await (supabase as unknown as ConversationRpcClient).rpc('get_conversations_for_user', {
     p_user_id: profile.id,
   });
   const rpcData = rpcResult?.data as ConversationListItem[] | null;
@@ -153,7 +159,7 @@ export default async function ChatListPage({
       </header>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 border-b border-border pb-3">
+      <div className="flex gap-2 border-b-2 border-ink pb-3">
         {tabs.map((tab) => {
           const active = tab.value === filter;
           return (
@@ -161,10 +167,10 @@ export default async function ChatListPage({
               key={tab.value}
               href={tab.href}
               className={cn(
-                'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                'border-2 border-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin',
                 active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent/10 hover:text-foreground'
+                  ? 'bg-terracotta text-cream shadow-mid'
+                  : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid'
               )}
               aria-current={active ? 'page' : undefined}
             >

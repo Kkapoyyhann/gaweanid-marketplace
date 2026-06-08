@@ -10,6 +10,7 @@ import { getServerSupabase } from '@/lib/supabase/server';
 import { requireAuth } from '@/lib/auth/server';
 
 import { ProfileEditForm } from './_components/profile-edit-form';
+import { WorkerVerificationPanel } from './_components/worker-verification-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,6 +105,8 @@ export default async function ProfilePage() {
           />
         </CardContent>
       </Card>
+
+      {profile.role === 'WORKER' ? <WorkerVerificationPanel /> : null}
     </div>
   );
 }

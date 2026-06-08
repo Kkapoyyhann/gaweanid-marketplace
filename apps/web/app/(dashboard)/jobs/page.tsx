@@ -223,7 +223,7 @@ export default async function JobsListingPage({
                 id="category"
                 name="category"
                 defaultValue={categoryId ?? ''}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               >
                 <option value="">Semua kategori</option>
                 {categories.map((c) => (
@@ -241,7 +241,7 @@ export default async function JobsListingPage({
                 id="urgency"
                 name="urgency"
                 defaultValue={urgency ?? ''}
-                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-10 w-full rounded-none border-2 border-ink bg-paper px-3 py-1 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               >
                 <option value="">Semua urgensi</option>
                 <option value="urgent">{URGENCY_LABELS.urgent}</option>
@@ -275,10 +275,10 @@ export default async function JobsListingPage({
                     key={tab.value}
                     href={`/jobs${buildQuery(currentParams, { status: tab.value, page: '1' })}`}
                     className={cn(
-                      'rounded-full border px-4 py-1.5 text-sm font-medium transition-colors',
+                      'border-2 border-ink px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin',
                       active
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-accent/10'
+                        ? 'bg-terracotta text-cream shadow-mid'
+                        : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid'
                     )}
                     aria-current={active ? 'page' : undefined}
                   >

@@ -3,6 +3,7 @@ import { requireOrgRole } from '@gaweanid/db/org-auth';
 
 import { requireAuth } from '@/lib/auth/server';
 import { fail, ok, readJson, toErrorResponse } from '@/lib/api/response';
+import { getAdminSupabase } from '@/lib/supabase/admin';
 import { getServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -48,9 +49,38 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const supabase = await getServerSupabase();
     await requireOrgRole(supabase, id, user.id, 'admin');
 
+    let inviteeId = input.user_id;
+    const identifier = input.identifier?.trim();
+
+    if (!inviteeId && identifier) {
+      if (identifier.includes('@')) {
+        const admin = getAdminSupabase();
+        const { data: users, error: authError } = await admin.auth.admin.listUsers({
+          page: 1,
+          perPage: 1000,
+        });
+        if (authError) return fail(400, 'Gagal mencari pengguna', authError.message);
+        inviteeId = users.users.find(
+          (candidate) => candidate.email?.toLowerCase() === identifier.toLowerCase()
+        )?.id;
+      } else {
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('phone', identifier)
+          .maybeSingle<{ id: string }>();
+        if (profileError) return fail(400, 'Gagal mencari pengguna', profileError.message);
+        inviteeId = profile?.id;
+      }
+    }
+
+    if (!inviteeId) {
+      return fail(404, 'Pengguna belum ditemukan. Minta anggota mendaftar GaweanID terlebih dahulu.');
+    }
+
     const { data, error } = await supabase
       .from('org_members')
-      .insert({ org_id: id, user_id: input.user_id, role: input.role })
+      .insert({ org_id: id, user_id: inviteeId, role: input.role })
       .select()
       .single();
 

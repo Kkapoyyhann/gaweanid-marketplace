@@ -57,7 +57,7 @@ export default async function B2BLayout({
           <select
             defaultValue={orgId}
             onChange={(e) => { window.location.href = `/b2b/${e.target.value}`; }}
-            className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            className="w-full rounded-none border-2 border-ink bg-paper px-2 py-1.5 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
           >
             {(allOrgs ?? []).map((o) => (
               <option key={o.id} value={o.id}>{o.name}</option>

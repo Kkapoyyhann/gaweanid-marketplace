@@ -23,7 +23,8 @@ export async function createEscrowPayment(
   supabase: Supa,
   jobId: string,
   amount: number,
-  payerEmail?: string
+  payerEmail?: string,
+  paymentMethod?: Database['public']['Tables']['transactions']['Row']['payment_method']
 ): Promise<{ transaction: Transaction; paymentUrl: string }> {
   const { data: txn, error } = await supabase.rpc('create_escrow_transaction', {
     p_job_id: jobId,
@@ -44,11 +45,14 @@ export async function createEscrowPayment(
   // Persist the invoice id so the webhook can match it back.
   const { error: updErr } = await supabase
     .from('transactions')
-    .update({ xendit_invoice_id: invoice.id })
+    .update({ xendit_invoice_id: invoice.id, payment_method: paymentMethod ?? null })
     .eq('id', txn.id);
   if (updErr) throw new Error(updErr.message);
 
-  return { transaction: { ...txn, xendit_invoice_id: invoice.id }, paymentUrl: invoice.invoice_url };
+  return {
+    transaction: { ...txn, xendit_invoice_id: invoice.id, payment_method: paymentMethod ?? null },
+    paymentUrl: invoice.invoice_url,
+  };
 }
 
 /**

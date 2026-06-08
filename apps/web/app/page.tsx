@@ -1,9 +1,11 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element */
+
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
 import { useUser } from '@/lib/auth/client';
+import { buildCategoryJobHref } from '@/lib/routes';
 
 import {
   CalendarIcon,
@@ -16,6 +18,9 @@ import {
   MapPinIcon,
   CompassIcon,
 } from './_components/landing-icons';
+
+const CLIENT_SIGNUP_HREF = '/daftar?role=CLIENT&next=/jobs/new';
+const WORKER_SIGNUP_HREF = '/daftar?role=WORKER&next=/profile';
 
 const CATEGORIES: { name: string; slug: string; icon: CategoryIconName; description: string; bgColor: string; textColor: string; iconBg: string; iconColor: string }[] = [
   { name: 'Servis AC', slug: 'servis-ac', icon: 'snowflake', description: 'Perawatan dan perbaikan AC rutin.', bgColor: 'bg-rose', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream' },
@@ -33,7 +38,7 @@ const HOW_IT_WORKS = [
     Icon: SearchIcon,
     title: 'Pilih Layanan',
     body: 'Temukan tenaga ahli di kota Anda tanpa proses berbelit.',
-    imgSeed: 'architecture',
+    image: '/landing/pilih-layanan.svg',
     rotation: '-rotate-2',
     bg: 'bg-terracotta'
   },
@@ -41,7 +46,7 @@ const HOW_IT_WORKS = [
     Icon: CalendarIcon,
     title: 'Atur Jadwal',
     body: 'Sepakati waktu dan harga langsung di awal.',
-    imgSeed: 'workspace',
+    image: '/landing/atur-jadwal.svg',
     rotation: 'rotate-1',
     bg: 'bg-saffron'
   },
@@ -49,7 +54,7 @@ const HOW_IT_WORKS = [
     Icon: CheckCircleIcon,
     title: 'Tuntas',
     body: 'Bayar setelah pekerjaan beres, bantu komunitas dengan ulasan.',
-    imgSeed: 'people',
+    image: '/landing/tuntas.svg',
     rotation: '-rotate-1',
     bg: 'bg-jade'
   },
@@ -128,7 +133,7 @@ function SiteHeader() {
             /* Logged-out state — original buttons */
             <>
               <CtaLink href="/masuk" variant="ghost">Masuk</CtaLink>
-              <CtaLink href="/daftar" variant="primary" className="hidden sm:inline-flex">Daftar</CtaLink>
+              <CtaLink href={CLIENT_SIGNUP_HREF} variant="primary" className="hidden sm:inline-flex">Daftar</CtaLink>
             </>
           )}
         </div>
@@ -174,8 +179,8 @@ function Hero() {
         </p>
         
         <div className="mt-6 flex flex-col sm:flex-row gap-4">
-          <CtaLink href="/daftar" variant="primary" className="h-14 px-8 text-lg">Cari Jasa Sekarang</CtaLink>
-          <CtaLink href="/daftar" variant="outline" className="h-14 px-8 text-lg bg-paper-2">Gabung Mitra</CtaLink>
+          <CtaLink href={CLIENT_SIGNUP_HREF} variant="primary" className="h-14 px-8 text-lg">Cari Jasa Sekarang</CtaLink>
+          <CtaLink href={WORKER_SIGNUP_HREF} variant="outline" className="h-14 px-8 text-lg bg-paper-2">Gabung Mitra</CtaLink>
         </div>
 
         {/* Hero Proof Pills - Museum Style */}
@@ -183,7 +188,7 @@ function Hero() {
           <div className="inline-flex items-center gap-2 bg-terracotta text-cream border-2 border-ink rounded-full px-4 py-2 shadow-mid -rotate-2 hover:rotate-0 transition-transform whitespace-nowrap shrink-0">
             <CompassIcon className="w-5 h-5 shrink-0" />
             <strong className="font-bold text-[0.85rem]">1.2K+ Mitra</strong>
-            <span className="font-medium opacity-85 text-[0.7rem] tracking-wide">Ahli Terverifikasi</span>
+            <span className="font-medium opacity-85 text-[0.7rem] tracking-wide">Mitra Launch</span>
           </div>
           
           <div className="inline-flex items-center gap-2 bg-saffron text-ink border-2 border-ink rounded-full px-4 py-2 shadow-mid rotate-1 hover:rotate-0 transition-transform whitespace-nowrap shrink-0">
@@ -194,8 +199,8 @@ function Hero() {
           
           <div className="inline-flex items-center gap-2 bg-jade text-cream border-2 border-ink rounded-full px-4 py-2 shadow-mid -rotate-1 hover:rotate-0 transition-transform whitespace-nowrap shrink-0">
             <MapPinIcon className="w-5 h-5 shrink-0" />
-            <strong className="font-bold text-[0.85rem]">Seluruh Area</strong>
-            <span className="font-medium opacity-85 text-[0.7rem] tracking-wide">Jawa Timur</span>
+            <strong className="font-bold text-[0.85rem]">Surabaya Raya</strong>
+            <span className="font-medium opacity-85 text-[0.7rem] tracking-wide">Area Awal</span>
           </div>
         </div>
       </div>
@@ -208,7 +213,7 @@ function Hero() {
           <div className="absolute bg-cream border-2 border-ink p-3 transition-transform duration-300 hover:-rotate-6"
             style={{ width: '52%', top: '4%', left: 0, transform: 'rotate(-9deg)', zIndex: 1, boxShadow: '4px 4px 0 #2A1B12' }}>
             <div className="w-full border border-ink overflow-hidden bg-paper-2" style={{ aspectRatio: '1/1' }}>
-              <img src="https://picsum.photos/seed/mechanic/600/600?grayscale" alt="Servis Mesin" className="w-full h-full object-cover mix-blend-luminosity opacity-90" />
+              <img src="/landing/servis-mesin.svg" alt="Servis Mesin" className="w-full h-full object-cover" />
             </div>
             <p className="text-center pt-2 pb-3 font-serif font-bold text-base">Servis Mesin</p>
           </div>
@@ -219,7 +224,7 @@ function Hero() {
             {/* Tape */}
             <div className="absolute" style={{ top: -14, left: '50%', transform: 'translateX(-50%) rotate(-4deg)', width: 86, height: 22, background: 'rgba(242, 162, 60, 0.55)', border: '1px solid rgba(42,27,18,0.35)', zIndex: 4 }} />
             <div className="w-full border border-ink overflow-hidden bg-paper" style={{ aspectRatio: '1/1' }}>
-              <img src="https://picsum.photos/seed/plumber/600/600?grayscale" alt="Saluran Air" className="w-full h-full object-cover mix-blend-luminosity opacity-90" />
+              <img src="/landing/saluran-air.svg" alt="Saluran Air" className="w-full h-full object-cover" />
             </div>
             <p className="text-center pt-2 pb-3 font-serif font-bold text-base">Saluran Air</p>
           </div>
@@ -228,7 +233,7 @@ function Hero() {
           <div className="absolute bg-paper border-2 border-ink p-3 transition-transform duration-300 hover:-rotate-1"
             style={{ width: '60%', top: '18%', right: 0, transform: 'rotate(-3deg)', zIndex: 3, boxShadow: '8px 8px 0 #2A1B12' }}>
             <div className="w-full border border-ink overflow-hidden bg-paper-2" style={{ aspectRatio: '1/1' }}>
-              <img src="https://picsum.photos/seed/electrician/600/600?grayscale" alt="Instalasi Listrik" className="w-full h-full object-cover mix-blend-luminosity opacity-90" />
+              <img src="/landing/instalasi-listrik.svg" alt="Instalasi Listrik" className="w-full h-full object-cover" />
             </div>
             <p className="text-center pt-2 pb-3 font-serif font-bold text-base">Instalasi Listrik</p>
           </div>
@@ -262,11 +267,12 @@ function CategoryBento() {
       </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 auto-rows-fr">
-        {CATEGORIES.slice(0, 4).map((cat, i) => {
+        {CATEGORIES.map((cat, i) => {
           const IconComp = CATEGORY_ICONS[cat.icon];
           return (
-            <div
+            <Link
               key={cat.slug}
+              href={buildCategoryJobHref(cat.slug)}
               className={`${cat.bgColor} ${cat.textColor} relative flex flex-col py-9 px-7 border-2 border-ink rounded-[18px] shadow-thick hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-mid transition-all cursor-pointer`}
             >
               <div className="flex-1 flex flex-col items-start text-left">
@@ -287,7 +293,7 @@ function CategoryBento() {
                   {String(i + 1).padStart(2, '0')}
                 </span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
@@ -310,18 +316,18 @@ function MetricsStrip() {
         />
 
         <div className="flex flex-col items-center justify-center">
-          <span className="font-serif font-black text-5xl md:text-[3.4rem] mb-3 tracking-tight text-cream leading-none">23</span>
-          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Titik Panorama</span>
+          <span className="font-serif font-black text-5xl md:text-[3.4rem] mb-3 tracking-tight text-cream leading-none">8</span>
+          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Kategori Jasa</span>
         </div>
         <div className="flex flex-col items-center justify-center">
-          <span className="font-serif font-black text-5xl md:text-[3.4rem] mb-3 tracking-tight text-cream leading-none">360°</span>
-          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Sudut Pandang</span>
+          <span className="font-serif font-black text-5xl md:text-[3.4rem] mb-3 tracking-tight text-cream leading-none">10%</span>
+          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Biaya Platform</span>
         </div>
         <div className="flex flex-col items-center justify-center">
           <span className="font-serif font-black text-5xl md:text-[3.4rem] mb-3 tracking-tight text-cream leading-none">
             <SearchIcon className="w-12 h-12 inline-block -mt-2" />
           </span>
-          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Semua Perangkat</span>
+          <span className="text-saffron font-bold text-sm tracking-[0.15em] uppercase">Cari, Chat, Bayar</span>
         </div>
       </div>
     </section>
@@ -351,8 +357,8 @@ function HowItWorksStickers() {
               {/* Image Block */}
               <div className={`aspect-[4/3] rounded-md border-2 border-ink shadow-thick overflow-hidden mb-8 relative ${step.rotation} transition-transform hover:rotate-0 bg-paper-2`}>
                 <img 
-                  src={`https://picsum.photos/seed/${step.imgSeed}/600/400?grayscale`} 
-                  className="w-full h-full object-cover mix-blend-luminosity"
+                  src={step.image} 
+                  className="w-full h-full object-cover"
                   alt={step.title} 
                 />
                 {/* Sticker Badge */}
@@ -385,8 +391,8 @@ function TestimonialsBlocky() {
           <h2 className="font-serif text-ink">
             Dipercaya <span className="brush text-ink">Ribuan</span><br/> Pengguna
           </h2>
-          <CtaLink href="/daftar" variant="outline" className="mt-8 bg-paper-2">
-            Baca Semua Ulasan
+          <CtaLink href={CLIENT_SIGNUP_HREF} variant="outline" className="mt-8 bg-paper-2">
+            Mulai Posting
           </CtaLink>
         </div>
         
@@ -400,7 +406,7 @@ function TestimonialsBlocky() {
                 {[1,2,3,4,5].map(star => <StarIcon key={star} className={`w-5 h-5 ${testi.bg === 'bg-indigo' ? 'text-saffron fill-saffron' : 'text-terracotta fill-terracotta'}`} />)}
               </div>
               <p className={`text-xl font-serif font-bold ${testi.text} leading-snug`}>
-                "{testi.quote}"
+                &ldquo;{testi.quote}&rdquo;
               </p>
               <div className="mt-8 flex items-center gap-4">
                 <div className={`w-12 h-12 rounded-sm border-2 border-ink ${testi.bg === 'bg-indigo' ? 'bg-cream text-ink' : 'bg-cream text-ink'} flex items-center justify-center font-bold text-xl shadow-thin -rotate-3`}>
@@ -427,7 +433,7 @@ function SiteFooter() {
           <h2 className="font-serif text-ink leading-[1.05]">
             Saatnya bekerja dengan cara <span className="brush text-ink">baru.</span>
           </h2>
-          <CtaLink href="/daftar" variant="primary" className="mt-10">
+          <CtaLink href={CLIENT_SIGNUP_HREF} variant="primary" className="mt-10">
             Mulai Sekarang
           </CtaLink>
         </div>
@@ -440,8 +446,8 @@ function SiteFooter() {
           </div>
           <div className="flex flex-col gap-4">
             <p className="font-serif text-xl text-ink mb-2">Legal</p>
-            <span className="text-ink-soft cursor-not-allowed">Privasi</span>
-            <span className="text-ink-soft cursor-not-allowed">Ketentuan</span>
+            <Link href="/privasi" className="text-ink-soft hover:text-terracotta">Privasi</Link>
+            <Link href="/ketentuan" className="text-ink-soft hover:text-terracotta">Ketentuan</Link>
           </div>
         </div>
       </div>
@@ -488,7 +494,8 @@ const FEATURED_WORKERS = [
     rating: '4.9',
     jobs: '120+ Pekerjaan',
     quote: '"Kerjanya sangat rapi dan jujur soal harga sparepart."',
-    image: 'https://picsum.photos/seed/anton/400/500?grayscale',
+    image: '/landing/worker-anton.svg',
+    categorySlug: 'pipa-ledeng',
     color: 'bg-jade',
     rotate: '-rotate-2'
   },
@@ -498,7 +505,8 @@ const FEATURED_WORKERS = [
     rating: '5.0',
     jobs: '340+ Pekerjaan',
     quote: '"Sangat teliti, rumah jadi bersih kinclong tanpa disuruh dua kali."',
-    image: 'https://picsum.photos/seed/siti/400/500?grayscale',
+    image: '/landing/worker-siti.svg',
+    categorySlug: 'kebersihan',
     color: 'bg-terracotta',
     rotate: 'rotate-1'
   },
@@ -508,7 +516,8 @@ const FEATURED_WORKERS = [
     rating: '4.8',
     jobs: '85+ Pekerjaan',
     quote: '"Datang tepat waktu, langsung ketemu masalah konsletnya."',
-    image: 'https://picsum.photos/seed/budi/400/500?grayscale',
+    image: '/landing/worker-budi.svg',
+    categorySlug: 'listrik',
     color: 'bg-saffron',
     rotate: '-rotate-1'
   }
@@ -542,7 +551,7 @@ function FeaturedWorkers() {
 
             {/* Photo */}
             <div className="aspect-[4/5] w-full border-2 border-ink overflow-hidden bg-muted mb-4 relative">
-              <img src={worker.image} alt={worker.name} className="w-full h-full object-cover mix-blend-luminosity opacity-90" />
+              <img src={worker.image} alt={worker.name} className="w-full h-full object-cover" />
               
               {/* Rating overlay inside photo */}
               <div className="absolute bottom-3 left-3 bg-paper border-2 border-ink px-3 py-1 shadow-thin flex items-center gap-1.5">
@@ -563,9 +572,9 @@ function FeaturedWorkers() {
                 </p>
               </div>
               
-              <button className="mt-5 w-full bg-paper-2 border-2 border-ink py-2.5 font-bold text-sm uppercase tracking-widest shadow-thin hover:shadow-none hover:translate-y-1 hover:translate-x-1 transition-all">
-                Lihat Profil
-              </button>
+              <Link href={buildCategoryJobHref(worker.categorySlug)} className="mt-5 flex w-full items-center justify-center bg-paper-2 border-2 border-ink py-2.5 font-bold text-sm uppercase tracking-widest shadow-thin hover:shadow-none hover:translate-y-1 hover:translate-x-1 transition-all">
+                Buat Pekerjaan Serupa
+              </Link>
             </div>
           </div>
         ))}

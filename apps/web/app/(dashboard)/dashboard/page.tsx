@@ -194,7 +194,7 @@ export default async function ClientDashboardPage() {
 
           {recentJobs.length === 0 ? (
             <div className="border-2 border-dashed border-ink/30 p-10 text-center">
-              <p className="font-serif italic text-2xl text-ink-soft mb-1">"Belum ada yang dikerjakan."</p>
+              <p className="font-serif italic text-2xl text-ink-soft mb-1">Belum ada yang dikerjakan.</p>
               <div className="w-12 h-[2px] bg-ink/20 mx-auto my-4" />
               <p className="text-sm text-ink-soft mb-6">Mulai dengan membuat pekerjaan pertamamu!</p>
               <Link
@@ -247,7 +247,7 @@ export default async function ClientDashboardPage() {
 
           {nearbyWorkers.length === 0 ? (
             <div className="border-2 border-dashed border-ink/30 p-6 text-center">
-              <p className="font-serif italic text-ink-soft">"Belum ada pekerja tersedia."</p>
+              <p className="font-serif italic text-ink-soft">Belum ada pekerja tersedia.</p>
             </div>
           ) : (
             <ul className="flex flex-col gap-3">

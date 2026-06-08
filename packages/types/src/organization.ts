@@ -27,8 +27,12 @@ export const UpdateOrganizationSchema = z.object({
 export type UpdateOrganizationInput = z.infer<typeof UpdateOrganizationSchema>;
 
 export const InviteMemberSchema = z.object({
-  user_id: z.string().uuid('ID pengguna tidak valid'),
+  user_id: z.string().uuid('ID pengguna tidak valid').optional(),
+  identifier: z.string().min(3, 'Email atau nomor HP wajib diisi').optional(),
   role: OrgRoleSchema.default('viewer'),
+}).refine((value) => Boolean(value.user_id || value.identifier), {
+  message: 'Pilih pengguna atau isi email/nomor HP',
+  path: ['identifier'],
 });
 export type InviteMemberInput = z.infer<typeof InviteMemberSchema>;
 

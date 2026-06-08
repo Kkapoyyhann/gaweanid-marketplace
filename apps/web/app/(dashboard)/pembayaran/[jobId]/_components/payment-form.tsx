@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@gaweanid/ui';
 import type { PaymentMethodType } from '@gaweanid/types';
+import { resolvePaymentHandoff } from '@/lib/payments/handoff';
 
 type BankOption = { id: string; label: string };
 type EWalletOption = { id: string; label: string };
@@ -64,7 +65,13 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
       }
       const body = await res.json();
       const transactionId: string = body.data?.transaction_id ?? body.transaction_id;
-      router.push(`/pembayaran/status/${transactionId}`);
+      const paymentUrl: string | null | undefined = body.data?.payment_url ?? body.payment_url;
+      const handoff = resolvePaymentHandoff({ transactionId, paymentUrl });
+      if (handoff.kind === 'external') {
+        window.location.assign(handoff.href);
+        return;
+      }
+      router.push(handoff.href);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
     } finally {
@@ -75,7 +82,7 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Tab selector */}
-      <div className="flex rounded-lg border border-border overflow-hidden" role="tablist">
+      <div className="grid grid-cols-2 gap-2" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.value}
@@ -84,10 +91,10 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
             aria-selected={activeTab === tab.value}
             onClick={() => setActiveTab(tab.value)}
             className={
-              'flex-1 py-2.5 text-sm font-medium transition-colors ' +
+              'border-2 border-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all shadow-thin ' +
               (activeTab === tab.value
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-card text-foreground hover:bg-accent/20')
+                ? 'bg-terracotta text-cream shadow-mid'
+                : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid')
             }
           >
             {tab.label}
@@ -107,10 +114,10 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
                   type="button"
                   onClick={() => setSelectedBank(bank.id)}
                   className={
-                    'rounded-lg border px-4 py-3 text-sm font-medium transition-colors ' +
+                    'border-2 border-ink px-4 py-3 text-sm font-bold transition-all shadow-thin ' +
                     (selectedBank === bank.id
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-card text-foreground hover:border-primary/50')
+                      ? 'bg-terracotta text-cream shadow-mid'
+                      : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid')
                   }
                 >
                   {bank.label}
@@ -118,7 +125,7 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Nomor Virtual Account akan diberikan setelah pembayaran dikonfirmasi.
+              Anda akan diarahkan ke halaman pembayaran aman untuk menyelesaikan instruksi bank.
             </p>
           </>
         ) : activeTab === 'ewallet' ? (
@@ -131,10 +138,10 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
                   type="button"
                   onClick={() => setSelectedEwallet(ew.id)}
                   className={
-                    'rounded-lg border px-4 py-3 text-sm font-medium transition-colors ' +
+                    'border-2 border-ink px-4 py-3 text-sm font-bold transition-all shadow-thin ' +
                     (selectedEwallet === ew.id
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-card text-foreground hover:border-primary/50')
+                      ? 'bg-terracotta text-cream shadow-mid'
+                      : 'bg-paper text-ink hover:-translate-y-0.5 hover:bg-paper-2 hover:shadow-mid')
                   }
                 >
                   {ew.label}
@@ -147,12 +154,12 @@ export function PaymentForm({ jobId }: PaymentFormProps) {
           </>
         ) : (
           <>
-            <p className="text-sm font-medium text-foreground">Scan QRIS</p>
-            <div className="flex flex-col items-center gap-4 rounded-lg border border-border bg-muted/30 py-8">
+            <p className="text-sm font-medium text-foreground">QRIS</p>
+            <div className="flex flex-col items-center gap-4 border-2 border-ink bg-paper-2 py-8 shadow-thin">
               {/* QR Placeholder */}
-              <div className="flex h-40 w-40 items-center justify-center rounded-lg border-2 border-dashed border-border bg-white">
+              <div className="flex h-40 w-40 items-center justify-center border-2 border-dashed border-ink bg-cream">
                 <span className="text-xs text-muted-foreground text-center px-2">
-                  QR Code akan tampil setelah konfirmasi
+                  QR Code akan tampil di halaman pembayaran aman
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">

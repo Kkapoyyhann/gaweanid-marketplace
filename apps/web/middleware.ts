@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { createMiddlewareSupabaseClient } from '@/lib/auth/middleware-client';
+import { dashboardDestinationForRole, isExternalUrl } from '@/lib/auth/role-redirect';
 
 /** Route prefixes that require an authenticated session. */
 const PROTECTED_PREFIXES = [
@@ -25,17 +26,6 @@ function isProtectedPage(pathname: string): boolean {
 function isProtectedApi(pathname: string): boolean {
   if (!pathname.startsWith('/api')) return false;
   return !PUBLIC_API_PATHS.includes(pathname);
-}
-
-function dashboardPathForRole(role: string | undefined): string {
-  switch (role) {
-    case 'WORKER':
-      return '/dashboard/pekerja';
-    case 'ADMIN':
-      return '/admin';
-    default:
-      return '/dashboard';
-  }
 }
 
 /** The worker dashboard lives under /dashboard but is WORKER-only (T21). */
@@ -106,10 +96,20 @@ export async function middleware(request: NextRequest) {
       const role = (data as { role?: string } | null)?.role;
 
       if (isAdminRoute && role !== 'ADMIN') {
-        return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+        const destination = dashboardDestinationForRole(role as never, {
+          adminOrigin: process.env.NEXT_PUBLIC_ADMIN_ORIGIN,
+        });
+        return NextResponse.redirect(
+          isExternalUrl(destination) ? destination : new URL(destination, request.url)
+        );
       }
       if (isWrongRoleForRoute(pathname, role)) {
-        return NextResponse.redirect(new URL(dashboardPathForRole(role), request.url));
+        const destination = dashboardDestinationForRole(role as never, {
+          adminOrigin: process.env.NEXT_PUBLIC_ADMIN_ORIGIN,
+        });
+        return NextResponse.redirect(
+          isExternalUrl(destination) ? destination : new URL(destination, request.url)
+        );
       }
     }
   }
