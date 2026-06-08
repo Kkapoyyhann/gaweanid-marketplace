@@ -10,7 +10,7 @@ export interface CategoryBadgeProps {
 
 export function CategoryBadge({ category, className }: CategoryBadgeProps) {
   return (
-    <Badge variant="secondary" className={className} data-testid="category-badge">
+    <Badge variant="category" className={className} data-testid="category-badge">
       {category}
     </Badge>
   );
