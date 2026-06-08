@@ -8,12 +8,20 @@ import { createBrowserSupabaseClient } from '@gaweanid/db';
 /**
  * Singleton browser client — cookie-based via @supabase/ssr.
  * Never stores the session in localStorage.
+ * Returns null if env vars are not configured (graceful fallback).
  */
 let browserClient: ReturnType<typeof createBrowserSupabaseClient> | null = null;
+let browserClientInitialized = false;
 
 export function getBrowserSupabaseClient() {
-  if (!browserClient) {
-    browserClient = createBrowserSupabaseClient();
+  if (!browserClientInitialized) {
+    browserClientInitialized = true;
+    try {
+      browserClient = createBrowserSupabaseClient();
+    } catch {
+      // Env vars not configured — degrade gracefully to logged-out state
+      browserClient = null;
+    }
   }
   return browserClient;
 }
@@ -25,6 +33,12 @@ export function useSession() {
 
   useEffect(() => {
     const supabase = getBrowserSupabaseClient();
+
+    // If Supabase is not configured, treat as logged-out immediately
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
