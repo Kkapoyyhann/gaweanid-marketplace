@@ -81,6 +81,7 @@ export default function HomePage() {
         <FeaturedWorkers />
         <HowItWorksStickers />
         <TestimonialsBlocky />
+        <MuseumFooterStrip />
       </main>
       <SiteFooter />
     </div>
@@ -426,6 +427,35 @@ function SiteFooter() {
         © {new Date().getFullYear()} GaweanID. 
       </div>
     </footer>
+  );
+}
+
+function MuseumFooterStrip() {
+  return (
+    <section className="relative mt-20 mb-10 z-10">
+      <div className="bg-indigo border-2 border-ink shadow-thick rounded-[18px] px-8 py-8 relative z-30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-8">
+        {/* Scalloped top border (covers top border line) */}
+        <div 
+          className="absolute left-0 right-0 -top-[1px] h-[18px] -translate-y-full z-20"
+          style={{
+            backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 18' preserveAspectRatio='none'><path d='M0 0 Q10 18 20 0 T40 0 V18 H0 Z' fill='%231F3A8A'/></svg>\")",
+            backgroundRepeat: 'repeat-x',
+            backgroundSize: '40px 18px'
+          }}
+        />
+
+        <div>
+          <h3 className="font-serif font-black text-2xl md:text-3xl text-cream tracking-tight leading-none mb-1">
+            Museum360 Nusantara
+          </h3>
+        </div>
+        <div className="md:max-w-md md:text-right">
+          <p className="text-cream/90 text-sm font-medium leading-relaxed">
+            Rute 360 Museum Mpu Tantular didukung oleh aset panorama milikmu.
+          </p>
+        </div>
+      </div>
+    </section>
   );
 }
 
