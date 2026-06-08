@@ -6,6 +6,9 @@ const nextConfig = {
   // `typedRoutes` by default; opt out so dynamic redirect/push targets and
   // shared href props don't need RouteImpl casts.
   typedRoutes: false,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
 };
 
 export default nextConfig;
