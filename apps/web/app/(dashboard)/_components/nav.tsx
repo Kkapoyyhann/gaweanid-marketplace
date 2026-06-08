@@ -11,6 +11,12 @@ function isActive(pathname: string, href: string): boolean {
   if (href === '/dashboard' || href === '/worker' || href === '/admin') {
     return pathname === href;
   }
+  if (href === '/jobs') {
+    return (
+      pathname === '/jobs' ||
+      (pathname.startsWith('/jobs/') && pathname !== '/jobs/new' && !pathname.startsWith('/jobs/new/'))
+    );
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
