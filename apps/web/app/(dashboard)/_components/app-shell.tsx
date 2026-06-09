@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -6,6 +8,7 @@ import type { Profile } from '@gaweanid/db';
 import { bottomTabItemsForRole, navItemsForRole } from './nav-config';
 import { BottomNav, SidebarNav } from './nav';
 import { UserDropdown } from './user-dropdown';
+import { Avatar } from '@gaweanid/ui';
 
 export function AppShell({
   profile,
@@ -55,11 +58,39 @@ export function AppShell({
         </div>
 
         {/* User chip at bottom */}
-        <div className="border-t-2 border-ink bg-paper-2 px-4 py-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-ink-soft truncate">
-            {profile.role === 'WORKER' ? '⚙ Pekerja' : '✦ Klien'}
-          </p>
-          <p className="text-sm font-bold text-ink truncate">{profile.full_name}</p>
+        <div className="p-4 border-t-2 border-ink bg-paper-2">
+          <Link
+            href="/profile"
+            className="w-full flex items-center gap-3 p-3 bg-cream border-2 border-ink rounded-md shadow-mid hover:shadow-thin hover:translate-x-[2px] hover:translate-y-[2px] transition-all duration-200 group"
+          >
+            <div className="relative shrink-0">
+              <Avatar
+                src={profile.avatar_url}
+                name={profile.full_name}
+                size={38}
+                className="border-2 border-ink bg-paper-2 shadow-thin"
+              />
+              <span className="absolute -bottom-1 -right-1 w-4.5 h-4.5 rounded-full border border-ink flex items-center justify-center text-[10px] font-black bg-terracotta text-cream shadow-thin">
+                {profile.role === 'WORKER' ? '⚙' : '✦'}
+              </span>
+            </div>
+            <div className="flex-1 min-w-0 text-left">
+              <span className="block text-[9px] font-black uppercase tracking-widest text-terracotta mb-0.5">
+                {profile.role === 'WORKER' ? 'Pekerja' : 'Klien'}
+              </span>
+              <p className="text-xs font-black text-ink truncate group-hover:text-terracotta transition-colors">
+                {profile.full_name}
+              </p>
+              {email && (
+                <p className="text-[10px] text-ink-soft truncate font-mono mt-0.5">
+                  {email}
+                </p>
+              )}
+            </div>
+            <span className="text-ink-soft group-hover:text-ink font-bold text-sm transition-transform group-hover:translate-x-0.5 self-center">
+              →
+            </span>
+          </Link>
         </div>
       </aside>
 
