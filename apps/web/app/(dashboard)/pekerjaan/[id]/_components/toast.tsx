@@ -44,8 +44,8 @@ export function Toaster() {
           key={t.id}
           role="status"
           className={
-            'rounded-md px-4 py-3 text-sm text-white shadow-lg ' +
-            (t.kind === 'success' ? 'bg-green-600' : 'bg-destructive')
+            'rounded-lg border-2 border-ink px-4 py-3 text-sm text-cream shadow-mid ' +
+            (t.kind === 'success' ? 'bg-jade' : 'bg-destructive')
           }
         >
           {t.message}

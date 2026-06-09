@@ -22,15 +22,15 @@ import {
 const CLIENT_SIGNUP_HREF = '/daftar?role=CLIENT&next=/jobs/new';
 const WORKER_SIGNUP_HREF = '/daftar?role=WORKER&next=/profile';
 
-const CATEGORIES: { name: string; slug: string; icon: CategoryIconName; description: string; bgColor: string; textColor: string; iconBg: string; iconColor: string }[] = [
-  { name: 'Servis AC', slug: 'servis-ac', icon: 'snowflake', description: 'Perawatan dan perbaikan AC rutin.', bgColor: 'bg-rose', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream' },
-  { name: 'Pipa & Ledeng', slug: 'pipa-ledeng', icon: 'wrench', description: 'Instalasi dan perbaikan saluran air.', bgColor: 'bg-saffron', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream' },
-  { name: 'Listrik', slug: 'listrik', icon: 'zap', description: 'Instalasi dan perbaikan kelistrikan.', bgColor: 'bg-jade', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink' },
-  { name: 'Kebersihan', slug: 'kebersihan', icon: 'sparkles', description: 'Layanan bersih-bersih rumah menyeluruh.', bgColor: 'bg-indigo', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink' },
-  { name: 'Tukang Bangunan', slug: 'tukang-bangunan', icon: 'hammer', description: 'Renovasi dan perbaikan struktur rumah.', bgColor: 'bg-rose', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream' },
-  { name: 'Cat & Finishing', slug: 'cat-finishing', icon: 'paintbrush', description: 'Pengecatan dinding luar dan dalam.', bgColor: 'bg-saffron', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream' },
-  { name: 'Taman', slug: 'taman-landscape', icon: 'leaf', description: 'Penataan lanskap dan potong rumput.', bgColor: 'bg-jade', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink' },
-  { name: 'Pindahan', slug: 'pindahan', icon: 'truck', description: 'Jasa angkut barang aman dan cepat.', bgColor: 'bg-indigo', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink' },
+const CATEGORIES: { name: string; slug: string; icon: CategoryIconName; description: string; bgColor: string; textColor: string; iconBg: string; iconColor: string; image: string }[] = [
+  { name: 'Servis AC', slug: 'servis-ac', icon: 'snowflake', description: 'Perawatan dan perbaikan AC rutin.', bgColor: 'bg-rose', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream', image: '/landing/category-ac.svg' },
+  { name: 'Pipa & Ledeng', slug: 'pipa-ledeng', icon: 'wrench', description: 'Instalasi dan perbaikan saluran air.', bgColor: 'bg-saffron', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream', image: '/landing/category-pipa.svg' },
+  { name: 'Listrik', slug: 'listrik', icon: 'zap', description: 'Instalasi dan perbaikan kelistrikan.', bgColor: 'bg-jade', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink', image: '/landing/category-listrik.svg' },
+  { name: 'Kebersihan', slug: 'kebersihan', icon: 'sparkles', description: 'Layanan bersih-bersih rumah menyeluruh.', bgColor: 'bg-indigo', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink', image: '/landing/category-kebersihan.svg' },
+  { name: 'Tukang Bangunan', slug: 'tukang-bangunan', icon: 'hammer', description: 'Renovasi dan perbaikan struktur rumah.', bgColor: 'bg-rose', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream', image: '/landing/category-bangunan.svg' },
+  { name: 'Cat & Finishing', slug: 'cat-finishing', icon: 'paintbrush', description: 'Pengecatan dinding luar dan dalam.', bgColor: 'bg-saffron', textColor: 'text-ink', iconBg: 'bg-terracotta', iconColor: 'text-cream', image: '/landing/category-cat.svg' },
+  { name: 'Taman', slug: 'taman-landscape', icon: 'leaf', description: 'Penataan lanskap dan potong rumput.', bgColor: 'bg-jade', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink', image: '/landing/category-taman.svg' },
+  { name: 'Pindahan', slug: 'pindahan', icon: 'truck', description: 'Jasa angkut barang aman dan cepat.', bgColor: 'bg-indigo', textColor: 'text-cream', iconBg: 'bg-saffron', iconColor: 'text-ink', image: '/landing/category-pindahan.svg' },
 ];
 
 const HOW_IT_WORKS = [
