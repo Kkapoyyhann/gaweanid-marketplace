@@ -211,8 +211,8 @@ export default async function JobDetailPage({ params }: PageProps) {
             </CardContent>
           </Card>
 
-          {/* Review form — client owner, after completion */}
-          {viewer === 'CLIENT_OWNER' && status === 'completed' ? (
+          {/* Review form — client owner & assigned worker, after completion */}
+          {(viewer === 'CLIENT_OWNER' || viewer === 'ASSIGNED_WORKER') && status === 'completed' ? (
             alreadyReviewed ? (
               <Card>
                 <CardHeader>
@@ -220,7 +220,7 @@ export default async function JobDetailPage({ params }: PageProps) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    Anda sudah memberikan ulasan untuk pekerjaan ini. Status akan berubah menjadi "Diulas" setelah pekerja juga memberikan ulasannya.
+                    Anda sudah memberikan ulasan untuk pekerjaan ini. Status akan berubah menjadi "Diulas" setelah {viewer === 'CLIENT_OWNER' ? 'pekerja' : 'klien'} juga memberikan ulasannya.
                   </p>
                 </CardContent>
               </Card>
@@ -244,7 +244,7 @@ export default async function JobDetailPage({ params }: PageProps) {
           {/* Assigned worker info — client owner, assigned onward */}
           {viewer === 'CLIENT_OWNER' &&
           job.assigned_worker_id &&
-          ['assigned', 'in_progress', 'completed', 'reviewed'].includes(status) ? (
+          ['assigned', 'in_progress'].includes(status) ? (
             <Card data-testid="worker-info-card">
               <CardHeader>
                 <CardTitle>Pekerja Ditugaskan</CardTitle>
