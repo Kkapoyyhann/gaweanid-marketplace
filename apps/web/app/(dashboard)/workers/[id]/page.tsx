@@ -9,6 +9,7 @@ import {
   CardTitle,
   CategoryBadge,
   PriceDisplay,
+  RatingSummary,
   RatingStars,
   buttonVariants,
 } from '@gaweanid/ui';
@@ -67,9 +68,14 @@ export default async function WorkerPublicProfilePage({
   const { id } = await params;
   const supabase = await getServerSupabase();
 
-  const [{ data: workerRows }, viewer] = await Promise.all([
+  const [{ data: workerRows }, viewer, { count: jobsCompleted }] = await Promise.all([
     supabase.rpc('get_worker_public', { p_user_id: id }),
     getSessionUser(supabase),
+    supabase
+      .from('jobs')
+      .select('id', { count: 'exact', head: true })
+      .eq('assigned_worker_id', id)
+      .in('status', ['completed', 'reviewed']),
   ]);
 
   const workerRaw = workerRows?.[0] ?? null;
@@ -176,10 +182,11 @@ export default async function WorkerPublicProfilePage({
                 </Badge>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <RatingStars rating={worker.rating_avg ?? 0} />
-              <span data-testid="review-count">{worker.rating_count} ulasan</span>
-            </div>
+            <RatingSummary
+              ratingAvg={worker.rating_avg}
+              ratingCount={worker.rating_count}
+              jobsCompleted={jobsCompleted}
+            />
             {worker.hourly_rate != null ? (
               <div className="text-base">
                 <PriceDisplay amount={worker.hourly_rate} suffix="/jam" />
