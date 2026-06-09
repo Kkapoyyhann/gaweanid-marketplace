@@ -18,7 +18,7 @@ export async function PUT(request: NextRequest) {
   const parsed = WorkerUpdateSchema.safeParse(body);
   if (!parsed.success) return jsonZodError(parsed.error);
 
-  const { location, category_ids, ...fields } = parsed.data;
+  const { location, category_ids, address_text, ...fields } = parsed.data;
 
   // Update scalar fields directly (RLS: owner only).
   if (Object.keys(fields).length > 0) {
@@ -35,6 +35,15 @@ export async function PUT(request: NextRequest) {
       p_lat: location.lat,
       p_lng: location.lng,
     });
+    if (error) return jsonError(error.message, 400);
+  }
+
+  // Address goes to the profiles table
+  if (address_text !== undefined) {
+    const { error } = await ctx.supabase
+      .from('profiles')
+      .update({ address: address_text })
+      .eq('id', ctx.userId);
     if (error) return jsonError(error.message, 400);
   }
 

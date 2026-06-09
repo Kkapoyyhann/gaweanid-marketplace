@@ -25,6 +25,7 @@ export const WorkerOnboardingSchema = z.object({
   service_radius_km: z.number().int().min(1).max(100).default(5),
   hourly_rate: z.number().int().min(0).optional(),
   location: LatLngSchema,
+  address_text: z.string().max(300).optional(),
 });
 export type WorkerOnboarding = z.infer<typeof WorkerOnboardingSchema>;
 
@@ -41,5 +42,6 @@ export const WorkerUpdateSchema = z.object({
   service_radius_km: z.number().int().min(1).max(100).optional(),
   hourly_rate: z.number().int().min(0).optional(),
   location: LatLngSchema.optional(),
+  address_text: z.string().max(300).optional(),
 });
 export type WorkerUpdate = z.infer<typeof WorkerUpdateSchema>;

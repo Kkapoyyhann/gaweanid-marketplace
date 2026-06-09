@@ -38,11 +38,12 @@ export function WorkerVerificationPanel() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setError(null);
     setMessage(null);
     setSubmitting(true);
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData(formElement);
       const res = await fetch('/api/verification/submit', {
         method: 'POST',
         body: form,
@@ -50,7 +51,7 @@ export function WorkerVerificationPanel() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? 'Gagal mengirim verifikasi');
       setMessage('Verifikasi terkirim. Tim admin akan meninjau dokumen Anda.');
-      event.currentTarget.reset();
+      formElement.reset();
       await loadStatus();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengirim verifikasi');

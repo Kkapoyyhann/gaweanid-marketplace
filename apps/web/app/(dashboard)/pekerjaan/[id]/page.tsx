@@ -80,6 +80,18 @@ export default async function JobDetailPage({ params }: PageProps) {
     alreadyApplied = !!existing;
   }
 
+  // Has the current user already reviewed this job?
+  let alreadyReviewed = false;
+  if (userId && (viewer === 'CLIENT_OWNER' || viewer === 'ASSIGNED_WORKER') && job.status === 'completed') {
+    const { data: review } = await supabase
+      .from('reviews')
+      .select('id')
+      .eq('job_id', id)
+      .eq('reviewer_id', userId)
+      .maybeSingle();
+    alreadyReviewed = !!review;
+  }
+
   // Fetch the escrow transaction for this job (used for the release banner).
   let escrowTransaction: {
     id: string;
@@ -189,6 +201,7 @@ export default async function JobDetailPage({ params }: PageProps) {
                 status={job.status}
                 viewer={viewer}
                 alreadyApplied={alreadyApplied}
+                alreadyReviewed={alreadyReviewed}
               />
               {viewer === 'OTHER' && status === 'open' ? (
                 <p className="text-sm text-muted-foreground">
@@ -200,7 +213,20 @@ export default async function JobDetailPage({ params }: PageProps) {
 
           {/* Review form — client owner, after completion */}
           {viewer === 'CLIENT_OWNER' && status === 'completed' ? (
-            <ReviewForm jobId={id} categoryName={job.category_name} />
+            alreadyReviewed ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ulasan Terkirim</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Anda sudah memberikan ulasan untuk pekerjaan ini. Status akan berubah menjadi "Diulas" setelah pekerja juga memberikan ulasannya.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <ReviewForm jobId={id} categoryName={job.category_name} />
+            )
           ) : null}
 
           {/* Applicant list — client owner, while matching */}

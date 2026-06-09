@@ -26,6 +26,8 @@ export default async function PengaturanPekerjaPage() {
     .eq('user_id', profile.id)
     .maybeSingle<Pick<WorkerProfile, 'id' | 'bio' | 'skills' | 'service_radius_km' | 'hourly_rate'>>();
 
+  const { data: workerPublic } = await supabase.rpc('get_worker_public', { p_user_id: profile.id }).single();
+
   const { data: allCategories } = await supabase
     .from('categories')
     .select('id, name, slug, is_active')
@@ -73,6 +75,10 @@ export default async function PengaturanPekerjaPage() {
                 service_radius_km: worker.service_radius_km ?? 5,
                 hourly_rate: worker.hourly_rate ?? null,
                 category_ids: myCategoryIds,
+                location: workerPublic && workerPublic.lat != null && workerPublic.lng != null
+                  ? { lat: workerPublic.lat, lng: workerPublic.lng }
+                  : null,
+                address_text: profile.address ?? null,
               }}
               categories={(allCategories ?? []) as Pick<Category, 'id' | 'name' | 'slug'>[]}
             />

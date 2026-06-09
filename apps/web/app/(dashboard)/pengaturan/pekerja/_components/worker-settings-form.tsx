@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 
 import { Badge, Button, Input } from '@gaweanid/ui';
 import type { Category } from '@gaweanid/db';
@@ -14,7 +15,14 @@ interface Initial {
   service_radius_km: number;
   hourly_rate: number | null;
   category_ids: string[];
+  location?: { lat: number; lng: number } | null;
+  address_text?: string | null;
 }
+
+const LocationMapPicker = dynamic(
+  () => import('../../../jobs/_components/location-map-picker'),
+  { ssr: false }
+);
 
 export function WorkerSettingsForm({
   initial,
@@ -33,6 +41,12 @@ export function WorkerSettingsForm({
   );
   const [categoryIds, setCategoryIds] = useState<Set<string>>(
     new Set(initial.category_ids),
+  );
+  const [location, setLocation] = useState<{ lat: number; lng: number } | undefined>(
+    initial.location ?? undefined
+  );
+  const [addressText, setAddressText] = useState<string | undefined>(
+    initial.address_text ?? undefined
   );
   const [saving, setSaving] = useState(false);
 
@@ -89,6 +103,8 @@ export function WorkerSettingsForm({
           service_radius_km: radius,
           hourly_rate: rateNum,
           category_ids: Array.from(categoryIds),
+          location: location ? { lat: location.lat, lng: location.lng } : undefined,
+          address_text: addressText || undefined,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -219,6 +235,27 @@ export function WorkerSettingsForm({
               onChange={(e) => setHourlyRate(e.target.value)}
             />
           </div>
+        </div>
+
+        {/* Location Map */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Lokasi & Area Layanan</label>
+          <p className="text-xs text-muted-foreground">
+            Tentukan titik pusat dan sesuaikan radius layanan Anda.
+          </p>
+          <LocationMapPicker
+            value={location}
+            radius={radius}
+            onChange={(lat, lng, address) => {
+              setLocation({ lat, lng });
+              if (address) setAddressText(address);
+            }}
+          />
+          {addressText ? (
+            <p className="text-sm text-muted-foreground mt-2">
+              <span className="font-semibold text-foreground">Alamat:</span> {addressText}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex justify-end">

@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 
 import L from 'leaflet';
 import { useEffect, useState } from 'react';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, TileLayer, Circle, useMapEvents } from 'react-leaflet';
 
 import { cn } from '@gaweanid/ui';
 
@@ -41,7 +41,8 @@ function MapClickHandler({ onPick }: MapClickHandlerProps) {
 
 export interface LocationMapPickerProps {
   value?: { lat: number; lng: number };
-  onChange: (lat: number, lng: number) => void;
+  radius?: number; // in km
+  onChange: (lat: number, lng: number, addressText?: string) => void;
   className?: string;
 }
 
@@ -50,7 +51,7 @@ export interface LocationMapPickerProps {
  * the marker. Default centred on Jakarta. SSR-unsafe — must be loaded via
  * `next/dynamic` with `{ ssr: false }`.
  */
-export function LocationMapPicker({ value, onChange, className }: LocationMapPickerProps) {
+export function LocationMapPicker({ value, radius, onChange, className }: LocationMapPickerProps) {
   const [initialCenter] = useState<[number, number]>(() =>
     value ? [value.lat, value.lng] : [JAKARTA.lat, JAKARTA.lng]
   );
@@ -67,9 +68,19 @@ export function LocationMapPicker({ value, onChange, className }: LocationMapPic
     if (value) setMarker(value);
   }, [value]);
 
-  const handlePick = (lat: number, lng: number) => {
+  const handlePick = async (lat: number, lng: number) => {
     setMarker({ lat, lng });
-    onChange(lat, lng);
+    
+    let addressText: string | undefined;
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+      const data = await res.json();
+      addressText = data?.display_name;
+    } catch (err) {
+      console.warn('[MapPicker] Reverse geocoding failed', err);
+    }
+
+    onChange(lat, lng, addressText);
   };
 
   return (
@@ -93,7 +104,16 @@ export function LocationMapPicker({ value, onChange, className }: LocationMapPic
           />
           <MapClickHandler onPick={handlePick} />
           {marker ? (
-            <Marker position={[marker.lat, marker.lng]} icon={markerIcon} />
+            <>
+              <Marker position={[marker.lat, marker.lng]} icon={markerIcon} />
+              {radius ? (
+                <Circle 
+                  center={[marker.lat, marker.lng]} 
+                  pathOptions={{ fillColor: '#DF664E', color: '#DF664E', fillOpacity: 0.2 }} 
+                  radius={radius * 1000} 
+                />
+              ) : null}
+            </>
           ) : null}
         </MapContainer>
       ) : (
