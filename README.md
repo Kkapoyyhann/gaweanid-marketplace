@@ -74,3 +74,4 @@ Lihat `planning/` untuk panduan tim, dependency matrix, dan detail per-tugas.
 - **Payroll:** Kalkulasi payroll otomatis berdasarkan data absensi (kehadiran & lembur).
 - **Analytics Dashboard:** Visualisasi metrik penting untuk Admin platform dan B2B Tenant.
 
+Just testing something
