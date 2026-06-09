@@ -24,7 +24,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/database.types.ts",
     "db:seed": "tsx seed/index.ts",
-    "db:seed:test": "tsx seed/test-data.ts"
+    "db:seed:test": "tsx seed/test-data.ts",
+    "db:seed:comprehensive": "tsx seed/comprehensive-seed.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

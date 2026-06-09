@@ -243,7 +243,7 @@ export function ProfileEditForm({
         <div
           role="status"
           data-testid="profile-success-banner"
-          className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800"
+          className="rounded-lg border-2 border-jade bg-jade/10 px-4 py-3 text-sm font-medium text-jade shadow-thin"
         >
           {SUCCESS_MESSAGE}
         </div>
