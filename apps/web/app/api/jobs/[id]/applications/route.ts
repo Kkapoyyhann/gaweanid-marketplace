@@ -93,7 +93,25 @@ export async function GET(_req: Request, { params }: RouteContext) {
 
     if (error) return fail(400, 'Gagal memuat pelamar', error.message);
 
-    return ok({ data: applications ?? [] });
+    const apps = applications ?? [];
+    
+    // Fetch rating_avg and rating_count from worker_profiles
+    if (apps.length > 0) {
+      const workerIds = apps.map((a) => a.worker_id);
+      const { data: workerProfiles } = await supabase
+        .from('worker_profiles')
+        .select('user_id, rating_avg, rating_count')
+        .in('user_id', workerIds);
+
+      if (workerProfiles) {
+        const profileMap = new Map(workerProfiles.map((p) => [p.user_id, p]));
+        apps.forEach((app: any) => {
+          app.worker_profile = profileMap.get(app.worker_id) ?? { rating_avg: 0, rating_count: 0 };
+        });
+      }
+    }
+
+    return ok({ data: apps });
   } catch (err) {
     return toErrorResponse(err);
   }

@@ -49,7 +49,7 @@ export function StarRating({
   }
 
   const GOLD = '#F2A23C';
-  const EMPTY = '#C4A98A';
+  const EMPTY_STROKE = '#C4A98A';
 
   return (
     <div
@@ -68,7 +68,9 @@ export function StarRating({
         const filled = index <= Math.floor(display);
         // half-star only for readonly display
         const half = !filled && readonly && display - i >= 0.5;
-        const color = filled || half ? GOLD : EMPTY;
+        
+        const strokeColor = filled || half ? GOLD : EMPTY_STROKE;
+        const fillColor = filled ? GOLD : 'transparent';
 
         return (
           <button
@@ -88,26 +90,26 @@ export function StarRating({
               width={size}
               height={size}
               viewBox="0 0 24 24"
-              fill={color}
-              stroke={color}
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
               style={{ pointerEvents: 'none', display: 'block' }}
             >
               {half ? (
-                // Half star: clip left half filled, right half empty
+                // Half star: clip left half filled, right half empty outline
                 <>
                   <defs>
                     <clipPath id={`half-${i}`}>
                       <rect x="0" y="0" width="12" height="24" />
                     </clipPath>
                   </defs>
+                  {/* Background empty star */}
                   <polygon
                     points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-                    fill={EMPTY}
-                    stroke={EMPTY}
+                    fill="transparent"
+                    stroke={EMPTY_STROKE}
                   />
+                  {/* Foreground half-filled star */}
                   <polygon
                     points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
                     fill={GOLD}
@@ -116,7 +118,11 @@ export function StarRating({
                   />
                 </>
               ) : (
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                <polygon 
+                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" 
+                  fill={fillColor}
+                  stroke={strokeColor}
+                />
               )}
             </svg>
           </button>
