@@ -85,12 +85,19 @@ export function ConversationClient({
         if (!newMsg || typeof newMsg.message_type !== 'string') return;
 
         setMessages((prev) => {
-          // Avoid duplicates — the optimistic message already has a temp id;
-          // the real row from Realtime will have the actual DB id.
-          const exists = prev.some((m) => m.id === newMsg.id);
-          if (exists) return prev;
+          // Avoid duplicates: Realtime might send the message before or after our API request.
+          // If the real DB id is already in the list, skip.
+          if (prev.some((m) => m.id === newMsg.id)) return prev;
+
+          // If there is an optimistic message (starts with temp-) with the same content
+          // from the same sender, it means Realtime arrived before the API response.
+          // We should remove the optimistic one and append the real one.
+          const filtered = prev.filter(
+            (m) => !(m.id.startsWith('temp-') && m.content === newMsg.content && m.sender_id === newMsg.sender_id)
+          );
+
           return [
-            ...prev,
+            ...filtered,
             {
               id: newMsg.id,
               conversation_id: newMsg.conversation_id,
@@ -186,10 +193,15 @@ export function ConversationClient({
         return;
       }
 
-      // Replace optimistic message with the persisted one
-      setMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? savedMsg : m))
-      );
+      // Replace optimistic message with the persisted one, unless the Realtime
+      // event already appended the real message. If the real message is already
+      // in the list, just remove the temp message.
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === savedMsg.id)) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        return prev.map((m) => (m.id === tempId ? savedMsg : m));
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengirim pesan');
       // Remove the failed optimistic message

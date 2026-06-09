@@ -17,6 +17,7 @@ interface JobActionsProps {
   status: JobStatus;
   viewer: Viewer;
   alreadyApplied: boolean;
+  alreadyReviewed?: boolean;
 }
 
 type ActionKind = 'apply' | 'cancel' | 'start' | 'complete' | 'confirm';
@@ -30,7 +31,7 @@ const COPY: Record<ActionKind, { title: string; label: string }> = {
   confirm: { title: 'Konfirmasi pekerjaan telah selesai?', label: 'Konfirmasi' },
 };
 
-export function JobActions({ jobId, status, viewer, alreadyApplied }: JobActionsProps) {
+export function JobActions({ jobId, status, viewer, alreadyApplied, alreadyReviewed }: JobActionsProps) {
   const router = useRouter();
   const [pending, setPending] = useState<Action>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -110,7 +111,7 @@ export function JobActions({ jobId, status, viewer, alreadyApplied }: JobActions
         </Button>
       );
     }
-    if (status === 'completed') {
+    if (status === 'completed' && !alreadyReviewed) {
       buttons.push(
         <Button key="confirm" onClick={() => setPending({ kind: 'confirm' })}>
           Konfirmasi Selesai
