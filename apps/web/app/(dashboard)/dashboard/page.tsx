@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { RatingStars, formatIDR } from '@gaweanid/ui';
+import { RatingSummary, formatIDR } from '@gaweanid/ui';
 import type { JobListItem } from '@gaweanid/types';
 import type { Profile, WorkerProfile } from '@gaweanid/db';
 
@@ -260,9 +260,8 @@ export default async function ClientDashboardPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-base text-ink truncate">{worker.full_name}</p>
-                      <div className="mt-1 flex items-center gap-1.5">
-                        <RatingStars rating={worker.rating_avg ?? 0} />
-                        <span className="text-xs font-bold text-ink-soft bg-paper border border-ink px-1.5">{worker.rating_count} ulasan</span>
+                      <div className="mt-1">
+                        <RatingSummary ratingAvg={worker.rating_avg} ratingCount={worker.rating_count} />
                       </div>
                     </div>
                     <div className="shrink-0 w-10 h-10 border-2 border-ink rounded-full flex items-center justify-center bg-paper group-hover:bg-terracotta group-hover:text-cream transition-colors shadow-thin">

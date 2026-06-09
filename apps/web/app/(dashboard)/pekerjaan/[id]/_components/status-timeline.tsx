@@ -88,7 +88,7 @@ export function StatusTimeline({
                 <span
                   className={
                     'absolute -left-[9px] flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-background ' +
-                    (isCurrent ? 'bg-accent' : reached ? 'bg-primary' : 'bg-muted')
+                    (reached ? 'bg-primary' : 'bg-muted')
                   }
                 />
                 <div

@@ -220,7 +220,7 @@ export default async function JobDetailPage({ params }: PageProps) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground">
-                    Anda sudah memberikan ulasan untuk pekerjaan ini. Status akan berubah menjadi "Diulas" setelah {viewer === 'CLIENT_OWNER' ? 'pekerja' : 'klien'} juga memberikan ulasannya.
+                    Anda sudah memberikan ulasan untuk pekerjaan ini. Status akan berubah menjadi &quot;Diulas&quot; setelah {viewer === 'CLIENT_OWNER' ? 'pekerja' : 'klien'} juga memberikan ulasannya.
                   </p>
                 </CardContent>
               </Card>
