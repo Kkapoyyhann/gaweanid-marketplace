@@ -47,9 +47,9 @@ export default async function WorkerDashboardPage() {
 
   const { data: workerProfile } = await supabase
     .from('worker_profiles')
-    .select('is_available, rating_avg, rating_count, total_earnings')
+    .select('is_available, rating_avg, rating_count')
     .eq('user_id', user.id)
-    .maybeSingle<{ is_available: boolean; rating_avg: number; rating_count: number; total_earnings: number }>();
+    .maybeSingle<{ is_available: boolean; rating_avg: number; rating_count: number }>();
 
   const { data: activeRows } = await supabase
     .from('jobs_with_coords')

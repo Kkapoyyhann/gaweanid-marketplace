@@ -18,7 +18,10 @@ export function AvailabilityToggle({ initial }: { initial: boolean }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_available: next }),
       });
-      if (!res.ok) throw new Error('Gagal memperbarui status');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.error || 'Gagal memperbarui status');
+      }
       showToast('Status diperbarui', 'success');
     } catch (err) {
       setAvailable(!next); // revert
