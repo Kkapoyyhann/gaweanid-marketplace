@@ -68,6 +68,10 @@ const preset: Partial<Config> = {
         jade: '#3F8E6A',
         rose: '#E9B7B0',
         cream: '#FFF7E5',
+        accent: {
+          DEFAULT: '#F2A23C', // saffron — used for star ratings
+          foreground: '#2A1B12',
+        },
       },
       fontFamily: {
         sans: ['var(--font-outfit)', 'Outfit', 'system-ui', 'sans-serif'],

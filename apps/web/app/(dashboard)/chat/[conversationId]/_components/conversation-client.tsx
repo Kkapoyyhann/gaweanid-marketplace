@@ -54,7 +54,10 @@ export function ConversationClient({
   initialMessages,
 }: ConversationClientProps) {
   const router = useRouter();
-  const [messages, setMessages] = useState<MessageResponse[]>(initialMessages);
+  const [messages, setMessages] = useState<MessageResponse[]>(
+    // Guard against any null/undefined entries that could slip through from the server
+    (initialMessages ?? []).filter((m): m is MessageResponse => m != null && typeof m.message_type === 'string'),
+  );
   const [inputValue, setInputValue] = useState('');
   const [sending, setSending] = useState(false);
   const [typingUserIds, setTypingUserIds] = useState<string[]>([]);
@@ -78,8 +81,12 @@ export function ConversationClient({
       supabase,
       conversationId,
       (newMsg) => {
+        // Guard: Realtime can emit malformed payloads during reconnection
+        if (!newMsg || typeof newMsg.message_type !== 'string') return;
+
         setMessages((prev) => {
-          // Avoid duplicates from optimistic UI (match by content+sender+time proximity)
+          // Avoid duplicates — the optimistic message already has a temp id;
+          // the real row from Realtime will have the actual DB id.
           const exists = prev.some((m) => m.id === newMsg.id);
           if (exists) return prev;
           return [
@@ -168,8 +175,16 @@ export function ConversationClient({
         throw new Error(typeof body.error === 'string' ? body.error : 'Gagal mengirim pesan');
       }
 
-      const json = await res.json() as { data: MessageResponse };
-      const savedMsg = json.data;
+      // The POST route returns ok(toMessageResponse(data), 201) which is a
+      // FLAT MessageResponse — NOT wrapped in { data: ... }.
+      const savedMsg = await res.json() as MessageResponse;
+
+      if (!savedMsg || typeof savedMsg.message_type !== 'string') {
+        // Unexpected shape — leave the optimistic message in place and warn
+        console.warn('[chat] Unexpected POST response shape:', savedMsg);
+        setSending(false);
+        return;
+      }
 
       // Replace optimistic message with the persisted one
       setMessages((prev) =>
@@ -241,20 +256,24 @@ export function ConversationClient({
             </p>
           ) : null}
 
-          {messages.map((msg) => {
-            const isSystem = msg.message_type === 'system';
-            const mine = msg.sender_id === currentUserId;
-            return (
-              <ChatBubble
-                key={msg.id}
-                content={msg.content}
-                mine={mine}
-                createdAt={msg.created_at}
-                senderName={!mine && !isSystem ? counterpartName : undefined}
-                isSystem={isSystem}
-              />
-            );
-          })}
+          {messages
+            // Defensive filter: skip any null/undefined/malformed entries so a
+            // bad item can never crash the entire message list.
+            .filter((msg): msg is MessageResponse => msg != null && typeof msg.message_type === 'string')
+            .map((msg) => {
+              const isSystem = msg.message_type === 'system';
+              const mine = msg.sender_id === currentUserId;
+              return (
+                <ChatBubble
+                  key={msg.id}
+                  content={msg.content}
+                  mine={mine}
+                  createdAt={msg.created_at}
+                  senderName={!mine && !isSystem ? counterpartName : undefined}
+                  isSystem={isSystem}
+                />
+              );
+            })}
 
           {isCounterpartTyping ? <TypingIndicator name={counterpartName} /> : null}
 

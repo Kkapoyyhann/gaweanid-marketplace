@@ -23,7 +23,15 @@ export async function POST(_req: Request, { params }: RouteContext) {
       p_note: 'Pekerja menandai pekerjaan selesai',
     });
 
-    if (error) return failFromPgError(error, 'Gagal menyelesaikan pekerjaan');
+    if (error) {
+      console.error('[complete_job] Postgres error:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return failFromPgError(error, 'Gagal menyelesaikan pekerjaan');
+    }
 
     return ok({ id, status: data });
   } catch (err) {

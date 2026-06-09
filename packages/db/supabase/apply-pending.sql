@@ -2595,7 +2595,7 @@ GRANT EXECUTE ON FUNCTION is_org_member(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION create_organization(TEXT, TEXT, TEXT, TEXT) TO authenticated;
 
 
--- ============================ 20260318000001_worker_verification.sql ============================
+-- ============================ 20260318000002_worker_verification.sql ============================
 DO $do$ BEGIN
 -- ============================================================================
 -- GaweanID — T28 Worker Identity Verification (KTP Upload)
@@ -2729,6 +2729,11 @@ GRANT EXECUTE ON FUNCTION set_worker_verified(UUID, BOOLEAN) TO authenticated;
 --    CREATE OR REPLACE so the public worker profile shows the badge.
 --    Keeps the original column order and appends is_verified at the end.
 -- ─────────────────────────────────────────────────────────────
+-- Drop first: CREATE OR REPLACE cannot change a function's return-type row
+-- shape, and get_worker_public already exists (13 cols) from migration 04.
+-- Adding is_verified changes the shape, so the old definition must be dropped.
+DROP FUNCTION IF EXISTS get_worker_public(UUID);
+
 CREATE OR REPLACE FUNCTION get_worker_public(p_user_id UUID)
 RETURNS TABLE (
   user_id           UUID,
@@ -3187,6 +3192,93 @@ $$;
 GRANT EXECUTE ON FUNCTION mark_all_notifications_read() TO authenticated;
 
 
+-- ============================ 20260320000001_b2b_organizations.sql ============================
+DO $do$ BEGIN
+-- GaweanID T35: B2B Organization Accounts
+CREATE TYPE org_business_type AS ENUM ('cleaning_service','construction','maintenance','catering','other');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+DO $do$ BEGIN
+CREATE TYPE org_role AS ENUM ('owner','admin','manager','viewer');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS organizations (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name              TEXT NOT NULL,
+  business_type     org_business_type NOT NULL DEFAULT 'other',
+  address           TEXT,
+  logo_url          TEXT,
+  owner_id          UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  subscription_plan TEXT NOT NULL DEFAULT 'free',
+  max_workers       INTEGER NOT NULL DEFAULT 10,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_organizations_owner ON organizations(owner_id);
+
+DROP TRIGGER IF EXISTS trg_organizations_updated_at ON organizations;
+CREATE TRIGGER trg_organizations_updated_at BEFORE UPDATE ON organizations FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE IF NOT EXISTS org_members (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id     UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  role       org_role NOT NULL DEFAULT 'viewer',
+  invited_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  joined_at  TIMESTAMPTZ,
+  UNIQUE(org_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_org_members_org ON org_members(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_org_members_user ON org_members(user_id);
+
+ALTER TABLE jobs ADD COLUMN org_id UUID REFERENCES organizations(id);
+
+CREATE INDEX IF NOT EXISTS idx_jobs_org ON jobs(org_id);
+
+ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE org_members ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION is_org_member(p_org_id UUID) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+  SELECT EXISTS(SELECT 1 FROM org_members WHERE org_id=p_org_id AND user_id=auth.uid());
+$$;
+
+CREATE OR REPLACE FUNCTION is_org_admin(p_org_id UUID) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+  SELECT EXISTS(SELECT 1 FROM org_members WHERE org_id=p_org_id AND user_id=auth.uid() AND role IN ('owner','admin'));
+$$;
+
+DROP POLICY IF EXISTS orgs_select ON organizations;
+CREATE POLICY orgs_select ON organizations FOR SELECT USING (is_org_member(id) OR owner_id=auth.uid());
+
+DROP POLICY IF EXISTS orgs_insert ON organizations;
+CREATE POLICY orgs_insert ON organizations FOR INSERT WITH CHECK (auth.uid()=owner_id);
+
+DROP POLICY IF EXISTS orgs_update ON organizations;
+CREATE POLICY orgs_update ON organizations FOR UPDATE USING (is_org_admin(id));
+
+DROP POLICY IF EXISTS orgs_delete ON organizations;
+CREATE POLICY orgs_delete ON organizations FOR DELETE USING (owner_id=auth.uid());
+
+DROP POLICY IF EXISTS org_members_select ON org_members;
+CREATE POLICY org_members_select ON org_members FOR SELECT USING (is_org_member(org_id));
+
+DROP POLICY IF EXISTS org_members_insert ON org_members;
+CREATE POLICY org_members_insert ON org_members FOR INSERT WITH CHECK (is_org_admin(org_id));
+
+DROP POLICY IF EXISTS org_members_update ON org_members;
+CREATE POLICY org_members_update ON org_members FOR UPDATE USING (is_org_admin(org_id));
+
+DROP POLICY IF EXISTS org_members_delete ON org_members;
+CREATE POLICY org_members_delete ON org_members FOR DELETE USING (is_org_admin(org_id));
+
+COMMENT ON TABLE organizations IS 'T35: B2B organization accounts.';
+
+COMMENT ON TABLE org_members IS 'T35: Organization member roles.';
+
+
 -- ============================ 20260320000001_payroll.sql ============================
 -- ============================================================================
 -- GaweanID — T40 Automated Payroll Calculation
@@ -3332,4 +3424,363 @@ $$;
 COMMENT ON FUNCTION calculate_payroll IS 'T40: compute + upsert a calculated payroll record from attendance.';
 
 GRANT EXECUTE ON FUNCTION calculate_payroll(UUID, UUID, DATE, DATE, NUMERIC, NUMERIC, NUMERIC) TO authenticated;
+
+
+-- ============================ 20260320000001_shifts.sql ============================
+-- ============================================================================
+-- GaweanID — T37 Shift Scheduling Engine
+--   1. shifts table (org-scoped, optional recurrence)
+--   2. Indexes
+--   3. RLS: org admin/manager CRUD; workers SELECT own; viewers SELECT org
+--   4. detect_shift_conflict() RPC (overlap check for a worker)
+--
+-- Depends on T35 organizations/org_members + has_org_role()/is_org_member().
+-- Recurrence is stored as an RFC 5545 RRULE subset string; expansion happens
+-- in the API layer (packages/db/src/rrule.ts) — NO external RRULE library.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS shifts (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id          UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  worker_id       UUID NOT NULL REFERENCES profiles(id),
+  title           TEXT NOT NULL,
+  start_time      TIMESTAMPTZ NOT NULL,
+  end_time        TIMESTAMPTZ NOT NULL,
+  location        GEOGRAPHY(POINT, 4326),
+  location_name   TEXT,
+  is_recurring    BOOLEAN NOT NULL DEFAULT false,
+  recurrence_rule TEXT,
+  status          TEXT NOT NULL DEFAULT 'scheduled'
+                    CHECK (status IN ('scheduled', 'in_progress', 'completed', 'cancelled')),
+  created_by      UUID NOT NULL REFERENCES profiles(id),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT valid_time CHECK (end_time > start_time)
+);
+
+COMMENT ON TABLE shifts IS 'T37: org-scheduled worker shifts (optional RRULE recurrence).';
+
+CREATE INDEX IF NOT EXISTS idx_shifts_org ON shifts(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_shifts_worker ON shifts(worker_id);
+
+CREATE INDEX IF NOT EXISTS idx_shifts_time ON shifts(start_time, end_time);
+
+DROP TRIGGER IF EXISTS trg_shifts_updated_at ON shifts;
+CREATE TRIGGER trg_shifts_updated_at
+  BEFORE UPDATE ON shifts
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ─────────────────────────────────────────────────────────────
+-- RLS
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE shifts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS shifts_select ON shifts;
+-- Read: org members (any role, incl. viewer) OR the assigned worker OR admin.
+CREATE POLICY shifts_select ON shifts
+  FOR SELECT USING (
+    is_admin()
+    OR is_org_member(org_id)
+    OR worker_id = auth.uid()
+  );
+
+DROP POLICY IF EXISTS shifts_insert_manager ON shifts;
+-- Write: org admin/manager (rank >= manager). Inserts also verify the row's
+-- org matches the role being checked.
+CREATE POLICY shifts_insert_manager ON shifts
+  FOR INSERT WITH CHECK (has_org_role(org_id, 'manager'));
+
+DROP POLICY IF EXISTS shifts_update_manager ON shifts;
+CREATE POLICY shifts_update_manager ON shifts
+  FOR UPDATE USING (has_org_role(org_id, 'manager'))
+  WITH CHECK (has_org_role(org_id, 'manager'));
+
+DROP POLICY IF EXISTS shifts_delete_manager ON shifts;
+CREATE POLICY shifts_delete_manager ON shifts
+  FOR DELETE USING (has_org_role(org_id, 'manager'));
+
+-- ─────────────────────────────────────────────────────────────
+-- detect_shift_conflict() — overlap check for a worker.
+-- Two shifts overlap when start_time < otherEnd AND end_time > otherStart.
+-- Cancelled shifts never conflict. excludeShiftId skips the row being updated.
+-- Returns the conflicting shift id (NULL when none).
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION detect_shift_conflict(
+  p_worker_id  UUID,
+  p_start      TIMESTAMPTZ,
+  p_end        TIMESTAMPTZ,
+  p_exclude_id UUID DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT s.id
+  FROM shifts s
+  WHERE s.worker_id = p_worker_id
+    AND s.status <> 'cancelled'
+    AND (p_exclude_id IS NULL OR s.id <> p_exclude_id)
+    AND s.start_time < p_end
+    AND s.end_time > p_start
+  ORDER BY s.start_time
+  LIMIT 1;
+$$;
+
+GRANT EXECUTE ON FUNCTION detect_shift_conflict(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated;
+
+-- ─────────────────────────────────────────────────────────────
+-- update_shift_location() — set a shift's GEOGRAPHY point from lat/lng.
+-- Restricted to org admin/manager via has_org_role on the shift's org.
+-- ─────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION update_shift_location(
+  p_shift_id UUID,
+  p_lng      DOUBLE PRECISION,
+  p_lat      DOUBLE PRECISION
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_org UUID;
+BEGIN
+  SELECT org_id INTO v_org FROM shifts WHERE id = p_shift_id;
+  IF v_org IS NULL THEN
+    RAISE EXCEPTION 'Shift tidak ditemukan' USING ERRCODE = 'no_data_found';
+  END IF;
+  IF NOT has_org_role(v_org, 'manager') THEN
+    RAISE EXCEPTION 'Anda tidak memiliki izin untuk shift ini'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  UPDATE shifts
+  SET location = ST_MakePoint(p_lng, p_lat)::geography
+  WHERE id = p_shift_id;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION update_shift_location(UUID, DOUBLE PRECISION, DOUBLE PRECISION) TO authenticated;
+
+
+-- ============================ 20260320000002_attendance.sql ============================
+DO $do$ BEGIN
+-- GaweanID T36: GPS Attendance Tracking
+CREATE TYPE attendance_status AS ENUM ('on_time','late','early_leave','absent');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS attendance_logs (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  worker_id          UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  org_id             UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  shift_id           UUID,
+  clock_in           TIMESTAMPTZ NOT NULL,
+  clock_out          TIMESTAMPTZ,
+  clock_in_location  GEOGRAPHY(POINT,4326) NOT NULL,
+  clock_out_location GEOGRAPHY(POINT,4326),
+  status             attendance_status NOT NULL DEFAULT 'on_time',
+  notes              TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_worker ON attendance_logs(worker_id);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_org ON attendance_logs(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_logs(clock_in);
+
+ALTER TABLE attendance_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS attendance_insert ON attendance_logs;
+CREATE POLICY attendance_insert ON attendance_logs FOR INSERT WITH CHECK (auth.uid()=worker_id);
+
+DROP POLICY IF EXISTS attendance_update ON attendance_logs;
+CREATE POLICY attendance_update ON attendance_logs FOR UPDATE USING (auth.uid()=worker_id AND clock_out IS NULL);
+
+DROP POLICY IF EXISTS attendance_select ON attendance_logs;
+CREATE POLICY attendance_select ON attendance_logs FOR SELECT USING (auth.uid()=worker_id OR is_org_member(org_id));
+
+COMMENT ON TABLE attendance_logs IS 'T36: GPS clock-in/clock-out attendance tracking.';
+
+
+-- ============================ 20260320000003_shifts.sql ============================
+DO $do$ BEGIN
+-- GaweanID T37: Shift Scheduling
+CREATE TYPE shift_status AS ENUM ('scheduled','in_progress','completed','cancelled');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS shifts (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id          UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  worker_id       UUID NOT NULL REFERENCES profiles(id),
+  title           TEXT NOT NULL,
+  start_time      TIMESTAMPTZ NOT NULL,
+  end_time        TIMESTAMPTZ NOT NULL,
+  location        GEOGRAPHY(POINT,4326),
+  location_name   TEXT,
+  is_recurring    BOOLEAN NOT NULL DEFAULT false,
+  recurrence_rule TEXT,
+  status          shift_status NOT NULL DEFAULT 'scheduled',
+  created_by      UUID NOT NULL REFERENCES profiles(id),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT valid_shift_time CHECK (end_time > start_time)
+);
+
+CREATE INDEX IF NOT EXISTS idx_shifts_org ON shifts(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_shifts_worker ON shifts(worker_id);
+
+CREATE INDEX IF NOT EXISTS idx_shifts_time ON shifts(start_time, end_time);
+
+DROP TRIGGER IF EXISTS trg_shifts_updated_at ON shifts;
+CREATE TRIGGER trg_shifts_updated_at
+  BEFORE UPDATE ON shifts
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE attendance_logs
+  ADD CONSTRAINT fk_attendance_shift
+  FOREIGN KEY (shift_id) REFERENCES shifts(id);
+
+ALTER TABLE shifts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS shifts_select ON shifts;
+CREATE POLICY shifts_select ON shifts FOR SELECT USING (is_org_member(org_id) OR worker_id=auth.uid());
+
+DROP POLICY IF EXISTS shifts_insert ON shifts;
+CREATE POLICY shifts_insert ON shifts FOR INSERT WITH CHECK (is_org_admin(org_id));
+
+DROP POLICY IF EXISTS shifts_update ON shifts;
+CREATE POLICY shifts_update ON shifts FOR UPDATE USING (is_org_admin(org_id));
+
+DROP POLICY IF EXISTS shifts_delete ON shifts;
+CREATE POLICY shifts_delete ON shifts FOR DELETE USING (is_org_admin(org_id));
+
+COMMENT ON TABLE shifts IS 'T37: Worker shift scheduling with optional recurrence.';
+
+
+-- ============================ 20260320000004_notifications.sql ============================
+DO $do$ BEGIN
+-- GaweanID T39: Push Notification System
+CREATE TYPE notification_type AS ENUM (
+  'job_match','job_status','chat_message','payment',
+  'verification','shift_reminder','attendance','payroll'
+);
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  type       notification_type NOT NULL,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  data       JSONB NOT NULL DEFAULT '{}',
+  is_read    BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id) WHERE is_read=false;
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  endpoint   TEXT NOT NULL UNIQUE,
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subs_user ON push_subscriptions(user_id);
+
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS notif_select ON notifications;
+CREATE POLICY notif_select ON notifications FOR SELECT USING (auth.uid()=user_id);
+
+DROP POLICY IF EXISTS notif_update ON notifications;
+CREATE POLICY notif_update ON notifications FOR UPDATE USING (auth.uid()=user_id);
+
+DROP POLICY IF EXISTS notif_insert ON notifications;
+-- Allow server-side inserts from service role / trusted functions
+CREATE POLICY notif_insert ON notifications FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS push_select ON push_subscriptions;
+CREATE POLICY push_select ON push_subscriptions FOR SELECT USING (auth.uid()=user_id);
+
+DROP POLICY IF EXISTS push_insert ON push_subscriptions;
+CREATE POLICY push_insert ON push_subscriptions FOR INSERT WITH CHECK (auth.uid()=user_id);
+
+DROP POLICY IF EXISTS push_delete ON push_subscriptions;
+CREATE POLICY push_delete ON push_subscriptions FOR DELETE USING (auth.uid()=user_id);
+
+ALTER TABLE profiles
+  ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT '{"job_match":true,"job_status":true,"chat_message":true,"payment":true,"shift_reminder":true}'::jsonb;
+
+COMMENT ON TABLE notifications IS 'T39: In-app + push notifications.';
+
+COMMENT ON TABLE push_subscriptions IS 'T39: Web Push subscription endpoints per user.';
+
+
+-- ============================ 20260320000005_payroll.sql ============================
+DO $do$ BEGIN
+-- GaweanID T40: Automated Payroll
+CREATE TYPE payroll_status AS ENUM ('draft','calculated','approved','paid');
+EXCEPTION WHEN duplicate_object THEN NULL; END $do$;
+
+CREATE TABLE IF NOT EXISTS payroll_records (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id           UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  worker_id        UUID NOT NULL REFERENCES profiles(id),
+  pay_period_start DATE NOT NULL,
+  pay_period_end   DATE NOT NULL,
+  total_hours      DECIMAL(8,2) NOT NULL DEFAULT 0,
+  hourly_rate      DECIMAL(12,2) NOT NULL,
+  overtime_hours   DECIMAL(8,2) NOT NULL DEFAULT 0,
+  overtime_rate    DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_amount     DECIMAL(14,2) NOT NULL DEFAULT 0,
+  deductions       DECIMAL(14,2) NOT NULL DEFAULT 0,
+  net_amount       DECIMAL(14,2) NOT NULL DEFAULT 0,
+  status           payroll_status NOT NULL DEFAULT 'draft',
+  approved_by      UUID REFERENCES profiles(id),
+  approved_at      TIMESTAMPTZ,
+  paid_at          TIMESTAMPTZ,
+  notes            TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT valid_period CHECK (pay_period_end >= pay_period_start),
+  UNIQUE(org_id, worker_id, pay_period_start, pay_period_end)
+);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_org ON payroll_records(org_id);
+
+CREATE INDEX IF NOT EXISTS idx_payroll_worker ON payroll_records(worker_id);
+
+DROP TRIGGER IF EXISTS trg_payroll_updated_at ON payroll_records;
+CREATE TRIGGER trg_payroll_updated_at
+  BEFORE UPDATE ON payroll_records
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE payroll_records ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS payroll_worker_select ON payroll_records;
+-- Workers can view their own payroll records
+CREATE POLICY payroll_worker_select ON payroll_records FOR SELECT USING (auth.uid()=worker_id);
+
+DROP POLICY IF EXISTS payroll_org_select ON payroll_records;
+-- Org members can view payroll for their org
+CREATE POLICY payroll_org_select ON payroll_records FOR SELECT USING (is_org_member(org_id));
+
+DROP POLICY IF EXISTS payroll_admin_all ON payroll_records;
+-- Org admins can do all operations
+CREATE POLICY payroll_admin_all ON payroll_records
+  FOR ALL USING (is_org_admin(org_id)) WITH CHECK (is_org_admin(org_id));
+
+COMMENT ON TABLE payroll_records IS 'T40: Automated payroll calculation per worker per pay period.';
 

@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
-  on_time: { label: 'Tepat Waktu', cls: 'bg-green-100 text-green-700' },
-  late: { label: 'Terlambat', cls: 'bg-yellow-100 text-yellow-700' },
-  early_leave: { label: 'Pulang Awal', cls: 'bg-orange-100 text-orange-700' },
-  absent: { label: 'Tidak Hadir', cls: 'bg-red-100 text-red-700' },
+  on_time:     { label: 'Tepat Waktu', cls: 'bg-jade/20 text-jade border-2 border-jade' },
+  late:        { label: 'Terlambat',   cls: 'bg-saffron/20 text-ink border-2 border-saffron' },
+  early_leave: { label: 'Pulang Awal', cls: 'bg-terracotta/20 text-terracotta border-2 border-terracotta' },
+  absent:      { label: 'Tidak Hadir', cls: 'bg-destructive/20 text-destructive border-2 border-destructive' },
 };
+
+const INPUT_CLS = 'h-10 border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus:outline-none focus:ring-2 focus:ring-terracotta';
 
 interface AttendanceLog {
   id: string; worker_id: string; clock_in: string; clock_out: string | null; status: string; notes: string | null;
@@ -16,20 +18,17 @@ interface AttendanceLog {
 
 export default function KehadiranPage() {
   const { orgId } = useParams<{ orgId: string }>();
-  const [logs, setLogs] = useState<AttendanceLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [dateFrom, setDateFrom] = useState(() => {
-    const d = new Date(); d.setDate(1);
-    return d.toISOString().split('T')[0]!;
-  });
-  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split('T')[0]!);
+  const [logs, setLogs]             = useState<AttendanceLog[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [dateFrom, setDateFrom]     = useState(() => { const d = new Date(); d.setDate(1); return d.toISOString().split('T')[0]!; });
+  const [dateTo, setDateTo]         = useState(() => new Date().toISOString().split('T')[0]!);
   const [statusFilter, setStatusFilter] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({ org_id: orgId, date_from: dateFrom, date_to: dateTo, limit: '50' });
     if (statusFilter) params.set('status', statusFilter);
-    const res = await fetch(`/api/attendance?${params}`);
+    const res  = await fetch(`/api/attendance?${params}`);
     const json = await res.json();
     setLogs(json.data ?? []);
     setLoading(false);
@@ -45,25 +44,27 @@ export default function KehadiranPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Kehadiran</h1>
-        <p className="text-sm text-muted-foreground">Rekap clock-in dan clock-out pekerja</p>
+      {/* Page header */}
+      <div className="border-4 border-ink bg-paper shadow-mid px-6 py-5">
+        <h1 className="font-serif text-2xl font-black text-ink">Kehadiran</h1>
+        <p className="text-sm text-ink-soft">Rekap clock-in dan clock-out pekerja</p>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <label className="text-sm font-medium text-muted-foreground">Dari:</label>
-          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)}
-            className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
+          <label className="text-xs font-black uppercase tracking-widest text-ink-soft">Dari</label>
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className={INPUT_CLS} />
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-sm font-medium text-muted-foreground">Sampai:</label>
-          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)}
-            className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta" />
+          <label className="text-xs font-black uppercase tracking-widest text-ink-soft">Sampai</label>
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={INPUT_CLS} />
         </div>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 rounded-none border-2 border-ink bg-paper px-3 text-sm font-bold text-ink shadow-thin focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className={INPUT_CLS}
+        >
           <option value="">Semua Status</option>
           {Object.entries(STATUS_MAP).map(([v, { label }]) => (
             <option key={v} value={v}>{label}</option>
@@ -72,43 +73,50 @@ export default function KehadiranPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border bg-card overflow-x-auto">
+      <div className="border-4 border-ink bg-paper shadow-mid overflow-x-auto">
+        {/* Table header */}
+        <div className="border-b-4 border-ink bg-ink">
+          <div className="grid grid-cols-6 px-5 py-3 text-[10px] font-black uppercase tracking-widest text-paper">
+            <span>Pekerja</span>
+            <span>Tanggal</span>
+            <span>Clock In</span>
+            <span>Clock Out</span>
+            <span>Durasi</span>
+            <span>Status</span>
+          </div>
+        </div>
+
         {loading ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">Memuat data kehadiran...</div>
+          <p className="py-12 text-center text-sm text-ink-soft">Memuat data kehadiran...</p>
         ) : logs.length === 0 ? (
-          <div className="py-12 text-center text-sm text-muted-foreground">Tidak ada data kehadiran pada periode ini.</div>
+          <p className="py-12 text-center text-sm text-ink-soft">Tidak ada data kehadiran pada periode ini.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/30">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium">Pekerja</th>
-                <th className="px-4 py-3 text-left font-medium">Tanggal</th>
-                <th className="px-4 py-3 text-left font-medium">Clock In</th>
-                <th className="px-4 py-3 text-left font-medium">Clock Out</th>
-                <th className="px-4 py-3 text-left font-medium">Durasi</th>
-                <th className="px-4 py-3 text-left font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {logs.map((log) => {
-                const s = STATUS_MAP[log.status] ?? { label: log.status, cls: 'bg-gray-100 text-gray-600' };
-                return (
-                  <tr key={log.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3 font-medium">#{log.worker_id.slice(0, 8)}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(log.clock_in).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </td>
-                    <td className="px-4 py-3">{new Date(log.clock_in).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</td>
-                    <td className="px-4 py-3">{log.clock_out ? new Date(log.clock_out).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '—'}</td>
-                    <td className="px-4 py-3">{formatDuration(log.clock_in, log.clock_out)}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full ${s.cls}`}>{s.label}</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div>
+            {logs.map((log, i) => {
+              const s = STATUS_MAP[log.status] ?? { label: log.status, cls: 'bg-paper border-2 border-ink text-ink' };
+              return (
+                <div
+                  key={log.id}
+                  className={`grid grid-cols-6 items-center px-5 py-4 hover:bg-paper-2 transition-colors ${i !== 0 ? 'border-t-2 border-ink' : ''}`}
+                >
+                  <span className="text-sm font-bold text-ink">#{log.worker_id.slice(0, 8)}</span>
+                  <span className="text-xs text-ink-soft">
+                    {new Date(log.clock_in).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </span>
+                  <span className="text-sm font-bold text-ink">
+                    {new Date(log.clock_in).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  <span className="text-sm text-ink">
+                    {log.clock_out ? new Date(log.clock_out).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                  </span>
+                  <span className="text-sm text-ink-soft">{formatDuration(log.clock_in, log.clock_out)}</span>
+                  <span className={`inline-block w-fit px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${s.cls}`}>
+                    {s.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>

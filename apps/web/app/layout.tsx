@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Outfit, Fraunces, JetBrains_Mono } from 'next/font/google';
 
+import '@gaweanid/ui/styles.css';
 import './globals.css';
 
 const outfit = Outfit({

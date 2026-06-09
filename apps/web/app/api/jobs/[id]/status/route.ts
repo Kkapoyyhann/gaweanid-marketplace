@@ -45,7 +45,16 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       p_note: note ?? null,
     });
 
-    if (error) return failFromPgError(error, 'Gagal mengubah status pekerjaan');
+    if (error) {
+      // Log full Postgres error to server console for diagnosis
+      console.error('[change_job_status] Postgres error:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return failFromPgError(error, 'Gagal mengubah status pekerjaan');
+    }
 
     return ok({ id, status: data });
   } catch (err) {

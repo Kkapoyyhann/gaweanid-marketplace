@@ -44,15 +44,22 @@ export default function PengaturanPage() {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
     });
     const json = await res.json();
-    if (!res.ok) { setError(json.message ?? 'Gagal menyimpan'); } else { setSuccess('Perubahan berhasil disimpan.'); }
+    // PUT /api/organizations/[id] error envelope uses the key 'error', not 'message'
+    if (!res.ok) { setError(json.error ?? 'Gagal menyimpan'); } else { setSuccess('Perubahan berhasil disimpan.'); }
     setSaving(false);
   };
 
   const handleDelete = async () => {
     if (deleteConfirm !== org?.name) return;
     setDeleting(true);
-    await fetch(`/api/organizations/${orgId}`, { method: 'DELETE' });
-    router.push('/b2b');
+    try {
+      await fetch(`/api/organizations/${orgId}`, { method: 'DELETE' });
+      router.push('/b2b');
+    } catch {
+      setError('Gagal menghapus organisasi. Silakan coba lagi.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   if (loading) return <div className="py-12 text-center text-sm text-muted-foreground">Memuat...</div>;

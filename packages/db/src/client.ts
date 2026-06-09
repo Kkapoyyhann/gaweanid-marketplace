@@ -10,19 +10,18 @@ import { createBrowserClient } from '@supabase/ssr';
 
 import type { Database } from './database.types';
 
-function getEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
-  }
-  return value;
-}
-
 export function createBrowserSupabaseClient() {
-  return createBrowserClient<Database>(
-    getEnv('NEXT_PUBLIC_SUPABASE_URL'),
-    getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
-  );
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url) {
+    throw new Error('Missing environment variable: NEXT_PUBLIC_SUPABASE_URL');
+  }
+  if (!anonKey) {
+    throw new Error('Missing environment variable: NEXT_PUBLIC_SUPABASE_ANON_KEY');
+  }
+
+  return createBrowserClient<Database>(url, anonKey);
 }
 
 export type SupabaseBrowserClient = ReturnType<typeof createBrowserSupabaseClient>;
