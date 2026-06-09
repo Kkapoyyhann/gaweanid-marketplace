@@ -25,6 +25,11 @@ export async function PATCH(request: NextRequest) {
     .select('id, is_available')
     .single<Pick<WorkerProfile, 'id' | 'is_available'>>();
 
-  if (error) return jsonError(error.message, 400);
+  if (error) {
+    if (error.code === 'PGRST116') {
+      return jsonError('Lengkapi profil pekerja Anda terlebih dahulu', 400);
+    }
+    return jsonError(error.message, 400);
+  }
   return jsonOk({ worker_profile: data });
 }
