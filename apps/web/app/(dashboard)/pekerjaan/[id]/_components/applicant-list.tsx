@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Avatar, Button, Card, CardContent, RatingStars, PriceDisplay } from '@gaweanid/ui';
+import { Avatar, Button, Card, CardContent, RatingSummary, PriceDisplay } from '@gaweanid/ui';
 
 import { ConfirmModal } from './confirm-modal';
 import { showToast } from './toast';
@@ -15,6 +15,7 @@ interface Applicant {
   proposed_rate: number | null;
   distance_m: number | null;
   worker: { id: string; full_name: string; avatar_url: string | null } | null;
+  worker_profile?: { rating_avg: number; rating_count: number };
 }
 
 type Pending = { kind: 'accept' | 'reject'; app: Applicant } | null;
@@ -87,7 +88,11 @@ export function ApplicantList({ jobId }: { jobId: string }) {
             <Avatar name={app.worker?.full_name ?? 'Pekerja'} src={app.worker?.avatar_url} />
             <div className="flex-1">
               <p className="font-medium">{app.worker?.full_name ?? 'Pekerja'}</p>
-              <RatingStars rating={0} size={14} />
+              <RatingSummary 
+                ratingAvg={app.worker_profile?.rating_avg ?? 0} 
+                ratingCount={app.worker_profile?.rating_count ?? 0} 
+                className="mt-1"
+              />
               <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
                 {app.distance_m != null ? (
                   <span>
