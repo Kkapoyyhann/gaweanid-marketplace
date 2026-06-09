@@ -4,8 +4,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useUser } from '@/lib/auth/client';
 import { buildCategoryJobHref } from '@/lib/routes';
+import { SiteHeader, SiteFooter, CtaLink } from './_components/site-header-footer';
 
 import {
   CalendarIcon,
@@ -86,6 +86,7 @@ export default function HomePage() {
         <MetricsStrip />
         <FeaturedWorkers />
         <HowItWorksStickers />
+        <UserGuideSection />
         <TestimonialsBlocky />
         <MuseumFooterStrip />
       </main>
@@ -94,72 +95,6 @@ export default function HomePage() {
   );
 }
 
-function SiteHeader() {
-  const { user, loading } = useUser();
-
-  return (
-    <header className="sticky top-4 z-40 px-4 md:px-8 lg:px-12">
-      <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between px-6 rounded-pill bg-paper border-2 border-ink shadow-mid">
-        <Link href="/" className="text-2xl font-serif font-black tracking-tighter text-ink flex items-center gap-2">
-          <span className="w-8 h-8 rounded-full bg-terracotta text-cream flex items-center justify-center text-sm border-2 border-ink shadow-thin -rotate-6">✦</span>
-          Gawean<span className="text-terracotta">ID</span>
-        </Link>
-        <nav className="hidden items-center gap-8 text-[0.95rem] font-bold text-ink md:flex">
-          <a href="#kategori" className="relative group hover:text-terracotta transition-colors">
-            Kategori
-            <span className="absolute -bottom-1 left-0 w-full h-[3px] bg-saffron origin-left scale-x-0 transition-transform group-hover:scale-x-100" />
-          </a>
-          <a href="#cara-kerja" className="relative group hover:text-terracotta transition-colors">
-            Proses
-            <span className="absolute -bottom-1 left-0 w-full h-[3px] bg-saffron origin-left scale-x-0 transition-transform group-hover:scale-x-100" />
-          </a>
-        </nav>
-        <div className="flex items-center gap-3">
-          {loading ? (
-            /* Skeleton — prevents layout shift while session loads */
-            <>
-              <div className="h-10 w-20 rounded-sm bg-ink/10 animate-pulse" />
-              <div className="h-10 w-24 rounded-sm bg-ink/10 animate-pulse hidden sm:block" />
-            </>
-          ) : user ? (
-            /* Logged-in state — show dashboard link with avatar initial */
-            <CtaLink href="/dashboard" variant="primary" className="gap-2">
-              <span className="w-7 h-7 rounded-full bg-cream text-terracotta flex items-center justify-center text-xs font-black border-2 border-cream/60 leading-none">
-                {(user.email ?? 'U').charAt(0).toUpperCase()}
-              </span>
-              Dashboard
-            </CtaLink>
-          ) : (
-            /* Logged-out state — original buttons */
-            <>
-              <CtaLink href="/masuk" variant="ghost">Masuk</CtaLink>
-              <CtaLink href={CLIENT_SIGNUP_HREF} variant="primary" className="hidden sm:inline-flex">Daftar</CtaLink>
-            </>
-          )}
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function CtaLink({
-  href, variant, children, className = '',
-}: {
-  href: string; variant: 'primary' | 'outline' | 'ghost'; children: React.ReactNode; className?: string;
-}) {
-  const baseStyles = 'inline-flex min-h-[48px] px-6 items-center justify-center gap-2 rounded-sm font-bold text-[0.95rem] border-2 border-ink transition-all active:translate-y-[3px] active:translate-x-[3px] active:shadow-[1px_1px_0_var(--ink)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-[2px_2px_0_var(--ink)] shadow-mid';
-  const styles = {
-    primary: 'bg-terracotta text-cream',
-    outline: 'bg-paper text-ink',
-    ghost: 'border-transparent shadow-none hover:shadow-none hover:translate-y-0 hover:translate-x-0 active:translate-y-0 active:translate-x-0 active:scale-95 bg-transparent text-ink hover:text-terracotta',
-  };
-  
-  return (
-    <Link href={href} className={`${baseStyles} ${styles[variant]} ${className}`}>
-      {children}
-    </Link>
-  );
-}
 
 function Hero() {
   return (
@@ -273,9 +208,14 @@ function CategoryBento() {
             <Link
               key={cat.slug}
               href={buildCategoryJobHref(cat.slug)}
-              className={`${cat.bgColor} ${cat.textColor} relative flex flex-col py-9 px-7 border-2 border-ink rounded-[18px] shadow-thick hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-mid transition-all cursor-pointer`}
+              className={`${cat.bgColor} ${cat.textColor} relative overflow-hidden flex flex-col py-9 px-7 border-2 border-ink rounded-[18px] shadow-thick hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-mid transition-all cursor-pointer`}
             >
-              <div className="flex-1 flex flex-col items-start text-left">
+              {/* Background Illustration Image */}
+              <div className="absolute inset-0">
+                <img src={cat.image} alt="" className="w-full h-full object-cover opacity-15" />
+              </div>
+              
+              <div className="relative z-10 flex-1 flex flex-col items-start text-left">
                 <span className={`flex items-center justify-center rounded-full ${cat.iconBg} ${cat.iconColor} border-2 border-ink shadow-thin w-12 h-12 mb-5 rotate-6`}>
                   <IconComp className="w-6 h-6" />
                 </span>
@@ -288,7 +228,7 @@ function CategoryBento() {
               </div>
               
               {/* Overlapping Number Sticker */}
-              <div className="absolute -top-4 -right-4 w-12 h-12 bg-cream border-2 border-ink rounded-full shadow-mid flex items-center justify-center rotate-6">
+              <div className="absolute -top-4 -right-4 w-12 h-12 bg-cream border-2 border-ink rounded-full shadow-mid flex items-center justify-center rotate-6 z-20">
                 <span className="font-serif font-black text-ink text-lg leading-none mt-1">
                   {String(i + 1).padStart(2, '0')}
                 </span>
@@ -425,38 +365,6 @@ function TestimonialsBlocky() {
   );
 }
 
-function SiteFooter() {
-  return (
-    <footer className="border-t-2 border-ink bg-paper-2 mt-12 relative z-20">
-      <div className="mx-auto w-full max-w-[1280px] px-4 md:px-8 lg:px-12 py-20 flex flex-col md:flex-row justify-between items-start gap-16">
-        <div className="max-w-md">
-          <h2 className="font-serif text-ink leading-[1.05]">
-            Saatnya bekerja dengan cara <span className="brush text-ink">baru.</span>
-          </h2>
-          <CtaLink href={CLIENT_SIGNUP_HREF} variant="primary" className="mt-10">
-            Mulai Sekarang
-          </CtaLink>
-        </div>
-        
-        <div className="flex gap-16 text-[0.95rem] font-bold">
-          <div className="flex flex-col gap-4">
-            <p className="font-serif text-xl text-ink mb-2">Platform</p>
-            <a href="#kategori" className="text-ink-soft hover:text-terracotta">Layanan</a>
-            <a href="#cara-kerja" className="text-ink-soft hover:text-terracotta">Proses</a>
-          </div>
-          <div className="flex flex-col gap-4">
-            <p className="font-serif text-xl text-ink mb-2">Legal</p>
-            <Link href="/privasi" className="text-ink-soft hover:text-terracotta">Privasi</Link>
-            <Link href="/ketentuan" className="text-ink-soft hover:text-terracotta">Ketentuan</Link>
-          </div>
-        </div>
-      </div>
-      <div className="border-t-2 border-ink py-6 text-center text-sm font-bold text-ink-soft bg-paper">
-        © {new Date().getFullYear()} GaweanID. 
-      </div>
-    </footer>
-  );
-}
 
 function MuseumFooterStrip() {
   return (
@@ -578,6 +486,62 @@ function FeaturedWorkers() {
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function UserGuideSection() {
+  return (
+    <section id="panduan" className="py-24 border-t-2 border-dashed border-ink/20 mt-12 relative z-20">
+      <div className="bg-terracotta border-2 border-ink shadow-thick rounded-[18px] px-8 py-12 md:py-16 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8 md:gap-16">
+        {/* Background Graphic */}
+        <div className="absolute -right-20 -bottom-20 opacity-20 pointer-events-none">
+           <svg width="400" height="400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="text-cream"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        </div>
+
+        <div className="relative z-10 md:w-1/2">
+          <div className="inline-flex items-center gap-2 bg-saffron text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-6 -rotate-2">
+            <span className="w-2 h-2 rounded-full bg-cream" />
+            Pusat Bantuan
+          </div>
+          <h2 className="font-serif text-4xl md:text-5xl text-cream mb-6 leading-tight">
+            Panduan Penggunaan <span className="text-saffron">Lengkap</span>
+          </h2>
+          <p className="text-cream/90 text-lg font-medium leading-relaxed mb-8 max-w-lg">
+            Masih bingung cara mencari pekerja atau mendapatkan pesanan pertama Anda? Pelajari semua panduan terperinci, tips aman, dan langkah-langkah praktis untuk pengalaman terbaik di GaweanID.
+          </p>
+          <CtaLink href="/panduan" variant="outline" className="bg-cream text-ink border-2 border-ink hover:bg-saffron hover:shadow-[4px_4px_0_var(--ink)]">
+            Baca Panduan Selengkapnya
+          </CtaLink>
+        </div>
+
+        <div className="relative z-10 w-full md:w-1/2 flex justify-center md:justify-end">
+           <div className="relative w-full max-w-[320px] aspect-[4/5] bg-paper-2 border-2 border-ink rounded-md p-6 shadow-[8px_8px_0_var(--ink)] rotate-3">
+             <div className="w-full h-4 bg-ink/10 rounded-full mb-4"></div>
+             <div className="w-3/4 h-4 bg-ink/10 rounded-full mb-8"></div>
+             
+             <div className="space-y-4">
+                <div className="flex gap-4 items-start">
+                   <div className="w-10 h-10 rounded-full bg-rose border-2 border-ink shrink-0"></div>
+                   <div className="flex-1">
+                      <div className="w-full h-3 bg-ink/20 rounded-full mb-2"></div>
+                      <div className="w-5/6 h-3 bg-ink/10 rounded-full"></div>
+                   </div>
+                </div>
+                <div className="flex gap-4 items-start">
+                   <div className="w-10 h-10 rounded-full bg-jade border-2 border-ink shrink-0"></div>
+                   <div className="flex-1">
+                      <div className="w-full h-3 bg-ink/20 rounded-full mb-2"></div>
+                      <div className="w-4/6 h-3 bg-ink/10 rounded-full"></div>
+                   </div>
+                </div>
+             </div>
+             
+             {/* Bookmark ribbon */}
+             <div className="absolute -top-1 right-6 w-8 h-12 bg-saffron border-x-2 border-b-2 border-ink" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}></div>
+           </div>
+        </div>
       </div>
     </section>
   );

@@ -47,12 +47,12 @@ export function ConfirmModal({
       aria-labelledby="confirm-modal-title"
       data-testid="confirm-modal"
     >
-      <div className="w-full max-w-sm rounded-lg bg-card p-6 shadow-lg">
-        <h2 id="confirm-modal-title" className="text-lg font-semibold">
+      <div className="w-full max-w-sm border-4 border-ink bg-paper p-8 shadow-thick rounded-none">
+        <h2 id="confirm-modal-title" className="text-2xl font-black font-serif text-ink">
           {title}
         </h2>
         {description ? (
-          <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+          <p className="mt-4 text-base font-medium text-ink-soft">{description}</p>
         ) : null}
         <div className="mt-6 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={loading}>

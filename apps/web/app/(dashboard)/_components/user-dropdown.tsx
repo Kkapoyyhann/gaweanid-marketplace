@@ -56,20 +56,20 @@ export function UserDropdown({
         <div
           role="menu"
           aria-label="Menu pengguna"
-          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-border bg-card shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-56 border-2 border-ink bg-paper shadow-mid"
         >
-          <div className="border-b border-border px-3 py-2">
-            <p className="truncate text-sm font-medium">{name}</p>
+          <div className="border-b-2 border-ink bg-surface px-4 py-3">
+            <p className="truncate text-base font-black text-ink tracking-tight">{name}</p>
             {email ? (
-              <p className="truncate text-xs text-muted-foreground">{email}</p>
+              <p className="truncate text-xs font-medium text-ink-soft">{email}</p>
             ) : null}
           </div>
-          <div className="py-1">
+          <div className="flex flex-col py-2">
             <Link
               role="menuitem"
               href="/profile"
               onClick={() => setOpen(false)}
-              className="block px-3 py-2 text-sm hover:bg-muted"
+              className="block px-4 py-2 text-sm font-bold text-ink hover:bg-ink hover:text-paper"
             >
               Profil
             </Link>
@@ -77,7 +77,7 @@ export function UserDropdown({
               role="menuitem"
               href="/pengaturan"
               onClick={() => setOpen(false)}
-              className="block px-3 py-2 text-sm hover:bg-muted"
+              className="block px-4 py-2 text-sm font-bold text-ink hover:bg-ink hover:text-paper"
             >
               Pengaturan
             </Link>
@@ -85,7 +85,7 @@ export function UserDropdown({
               <button
                 role="menuitem"
                 type="submit"
-                className="block w-full px-3 py-2 text-left text-sm text-destructive hover:bg-muted"
+                className="block w-full px-4 py-2 text-left text-sm font-bold text-destructive hover:bg-destructive hover:text-paper"
               >
                 Keluar
               </button>

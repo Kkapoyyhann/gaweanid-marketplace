@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="none"/>
+  <!-- Truck body -->
+  <rect x="30" y="80" width="100" height="60" rx="5" fill="#1F3A8A" opacity="0.12"/>
+  <!-- Truck cab -->
+  <rect x="130" y="90" width="40" height="50" rx="5" fill="#1F3A8A" opacity="0.1"/>
+  <!-- Wheels -->
+  <circle cx="60" cy="150" r="12" fill="#2A1B12" opacity="0.12"/>
+  <circle cx="150" cy="150" r="10" fill="#2A1B12" opacity="0.1"/>
+  <!-- Boxes -->
+  <rect x="45" y="90" width="25" height="25" rx="2" fill="#F2A23C" opacity="0.12"/>
+  <rect x="80" y="95" width="20" height="20" rx="2" fill="#F2A23C" opacity="0.1"/>
+  <!-- Motion lines -->
+  <line x1="10" y1="100" x2="25" y2="100" stroke="#2A1B12" stroke-width="2" opacity="0.08"/>
+  <line x1="5" y1="110" x2="20" y2="110" stroke="#2A1B12" stroke-width="2" opacity="0.06"/>
+  <line x1="10" y1="120" x2="25" y2="120" stroke="#2A1B12" stroke-width="2" opacity="0.08"/>
+</svg>

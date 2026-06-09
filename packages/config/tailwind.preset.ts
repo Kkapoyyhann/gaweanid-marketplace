@@ -18,6 +18,14 @@ const preset: Partial<Config> = {
       colors: {
         background: '#FBF3E2', // paper
         foreground: '#2A1B12', // ink
+        card: {
+          DEFAULT: '#FBF3E2',
+          foreground: '#2A1B12',
+        },
+        popover: {
+          DEFAULT: '#FBF3E2',
+          foreground: '#2A1B12',
+        },
         surface: '#F4E5C9', // paper-2
         border: '#2A1B12', // ink border
         input: '#2A1B12',

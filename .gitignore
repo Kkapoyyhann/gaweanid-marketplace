@@ -47,3 +47,11 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Agent / Tooling files
+.agents/
+.omo/
+.playwright-mcp/
+skills-lock.json
+/*.png
+

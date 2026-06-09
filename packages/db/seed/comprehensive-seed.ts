@@ -201,7 +201,7 @@ async function ensureWorkerProfile(
 /** Map worker to categories. */
 async function mapWorkerCategories(
   supabase: Supa,
-  workerId: string,
+  workerProfileId: string,
   categorySlugs: string[],
   catBySlug: Map<string, string>,
 ): Promise<void> {
@@ -212,15 +212,16 @@ async function mapWorkerCategories(
     const existing = await supabase
       .from('worker_categories')
       .select('worker_id')
-      .eq('worker_id', workerId)
+      .eq('worker_id', workerProfileId)
       .eq('category_id', catId)
       .maybeSingle();
 
     if (!existing.data) {
-      await supabase.from('worker_categories').insert({
-        worker_id: workerId,
+      const { error } = await supabase.from('worker_categories').insert({
+        worker_id: workerProfileId,
         category_id: catId,
       });
+      if (error) console.warn(`(skip worker_category: ${error.message})`);
     }
   }
 }
@@ -589,8 +590,8 @@ async function seedOrganizations(
   }
 
   const orgs = [
-    { name: 'PT Bersih Sejahtera', business_type: 'cleaning_service', address: 'Jl. Raya Gubeng No. 100, Surabaya', owner_id: clientIds[0], subscription_plan: 'business', max_workers: 50 },
-    { name: 'CV Teknik Mandiri', business_type: 'maintenance', address: 'Jl. Ahmad Yani No. 200, Surabaya', owner_id: clientIds[1], subscription_plan: 'pro', max_workers: 20 },
+    { name: 'PT Bersih Sejahtera', business_type: 'cleaning_service', address: 'Jl. Raya Gubeng No. 100, Surabaya', owner_id: clientIds[0], subscription_plan: 'premium', max_workers: 50 },
+    { name: 'CV Teknik Mandiri', business_type: 'maintenance', address: 'Jl. Ahmad Yani No. 200, Surabaya', owner_id: clientIds[1], subscription_plan: 'basic', max_workers: 20 },
   ];
 
   const orgIds: string[] = [];
@@ -636,6 +637,7 @@ async function seedShifts(
   supabase: Supa,
   orgIds: string[],
   workerIds: string[],
+  clientIds: string[],
 ): Promise<void> {
   const { count } = await supabase
     .from('shifts')
@@ -646,12 +648,13 @@ async function seedShifts(
   if (orgIds.length === 0) return;
 
   const now = new Date();
+  const createdBy = clientIds[0];
   const shifts = [
     // Organization 1 shifts
-    { org_id: orgIds[0], worker_id: workerIds[0], title: 'Shift Pagi - Kebersihan', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 15, 0).toISOString(), location_name: 'Kantor Pusat PT Bersih', status: 'scheduled', is_recurring: true, recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' },
-    { org_id: orgIds[0], worker_id: workerIds[1], title: 'Shift Sore - Kebersihan', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 0).toISOString(), location_name: 'Kantor Pusat PT Bersih', status: 'scheduled', is_recurring: true, recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR' },
+    { org_id: orgIds[0], worker_id: workerIds[0], title: 'Shift Pagi - Kebersihan', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 15, 0).toISOString(), location_name: 'Kantor Pusat PT Bersih', status: 'scheduled', is_recurring: true, recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', created_by: createdBy },
+    { org_id: orgIds[0], worker_id: workerIds[1], title: 'Shift Sore - Kebersihan', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 0).toISOString(), location_name: 'Kantor Pusat PT Bersih', status: 'scheduled', is_recurring: true, recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR', created_by: createdBy },
     // Organization 2 shifts
-    { org_id: orgIds[1], worker_id: workerIds[2], title: 'Shift Pagi - Maintenance', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 16, 0).toISOString(), location_name: 'Workshop CV Teknik', status: 'scheduled', is_recurring: false },
+    { org_id: orgIds[1], worker_id: workerIds[2], title: 'Shift Pagi - Maintenance', start_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0).toISOString(), end_time: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 16, 0).toISOString(), location_name: 'Workshop CV Teknik', status: 'scheduled', is_recurring: false, created_by: createdBy },
   ];
 
   for (const shift of shifts) {
@@ -740,6 +743,7 @@ async function seedPayrollRecords(
   supabase: Supa,
   orgIds: string[],
   workerIds: string[],
+  clientIds: string[],
 ): Promise<void> {
   const { count } = await supabase
     .from('payroll_records')
@@ -1006,8 +1010,8 @@ async function main() {
     const id = await ensureUser(supabase, w);
     await ensureProfile(supabase, id, w);
     workerIds.push(id);
-    await ensureWorkerProfile(supabase, id, w);
-    await mapWorkerCategories(supabase, id, w.categorySlugs, catBySlug);
+    const workerProfileId = await ensureWorkerProfile(supabase, id, w);
+    await mapWorkerCategories(supabase, workerProfileId, w.categorySlugs, catBySlug);
     console.warn(`   ✅ Worker: ${w.email}`);
   }
   console.warn('');
@@ -1044,7 +1048,7 @@ async function main() {
 
   // 9. Seed shifts
   console.warn('📅 Seeding shifts...');
-  await seedShifts(supabase, orgIds, workerIds);
+  await seedShifts(supabase, orgIds, workerIds, clientIds);
   console.warn('   ✅ Shifts seeded.\n');
 
   // 10. Seed attendance logs
@@ -1054,7 +1058,7 @@ async function main() {
 
   // 11. Seed payroll records
   console.warn('💸 Seeding payroll records...');
-  await seedPayrollRecords(supabase, orgIds, workerIds);
+  await seedPayrollRecords(supabase, orgIds, workerIds, clientIds);
   console.warn('   ✅ Payroll records seeded.\n');
 
   // 12. Seed disputes

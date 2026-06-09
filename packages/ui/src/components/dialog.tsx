@@ -70,15 +70,15 @@ export function AlertDialog({
       {/* Panel */}
       <div
         className={cn(
-          'relative z-10 w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-lg',
+          'relative z-10 w-full max-w-md border-4 border-ink bg-paper p-8 shadow-thick rounded-none',
           className
         )}
       >
-        <h2 className="text-lg font-semibold leading-none tracking-tight text-foreground">
+        <h2 className="text-2xl font-black font-serif leading-none tracking-tight text-ink">
           {title}
         </h2>
         {description ? (
-          <div className="mt-2 text-sm text-muted-foreground">{description}</div>
+          <div className="mt-4 text-base font-medium text-ink-soft">{description}</div>
         ) : null}
 
         <div className="mt-6 flex justify-end gap-3">
