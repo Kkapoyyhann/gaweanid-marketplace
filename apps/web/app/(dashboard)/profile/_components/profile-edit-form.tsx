@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import dynamic from 'next/dynamic';
 import {
   Button,
   Input,
-  LocationPicker,
 } from '@gaweanid/ui';
 import {
   ProfileUpdateSchema,
@@ -37,6 +37,11 @@ interface ApiErrorBody {
   error?: string;
   issues?: Record<string, string[] | undefined>;
 }
+
+const LocationMapPicker = dynamic(
+  () => import('../../jobs/_components/location-map-picker'),
+  { ssr: false }
+);
 
 const SUCCESS_MESSAGE = 'Profil berhasil diperbarui';
 
@@ -398,9 +403,15 @@ export function ProfileEditForm({
           </Field>
 
           <Field label="Lokasi layanan" error={errors.location}>
-            <LocationPicker
+            <LocationMapPicker
               value={location ?? undefined}
-              onSelect={(lat, lng) => setLocation({ lat, lng })}
+              radius={serviceRadiusKm}
+              onChange={(lat, lng, address_text) => {
+                setLocation({ lat, lng });
+                if (address_text) {
+                  setAddress(address_text);
+                }
+              }}
             />
           </Field>
 
