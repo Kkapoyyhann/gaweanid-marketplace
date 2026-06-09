@@ -151,15 +151,21 @@ export default async function ChatListPage({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Pesan</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Percakapan dengan klien dan pekerja
+      <header className="mb-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
+          <span className="w-5 h-[2px] bg-indigo inline-block" />
+          Pesan
+        </p>
+        <h1 className="font-serif text-ink text-3xl md:text-4xl mb-2">
+          Percakapan <span className="brush text-ink">Anda</span>
+        </h1>
+        <p className="text-[clamp(0.9rem,1.1vw,1rem)] font-medium text-ink-soft">
+          Riwayat pesan dengan klien dan pekerja.
         </p>
       </header>
 
       {/* Filter tabs */}
-      <div className="flex gap-2 border-b-2 border-ink pb-3">
+      <div className="flex gap-2 border-b-2 border-ink pb-6 mb-4">
         {tabs.map((tab) => {
           const active = tab.value === filter;
           return (
@@ -182,11 +188,10 @@ export default async function ChatListPage({
 
       {/* Conversation list */}
       {displayed.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-          <p className="text-base font-semibold text-foreground">
-            Belum ada percakapan
-          </p>
-          <p className="max-w-xs text-sm text-muted-foreground">
+        <div className="bg-paper border-2 border-dashed border-ink/30 p-12 text-center mb-8">
+          <p className="font-serif italic text-2xl text-ink-soft mb-2">Belum ada percakapan</p>
+          <div className="w-12 h-[2px] bg-ink/20 mx-auto my-4" />
+          <p className="text-sm font-medium text-ink-soft max-w-xs mx-auto">
             Percakapan akan muncul saat Anda menerima atau memposting pekerjaan
           </p>
         </div>

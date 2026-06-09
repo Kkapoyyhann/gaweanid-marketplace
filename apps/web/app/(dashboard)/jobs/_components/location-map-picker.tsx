@@ -57,6 +57,12 @@ export function LocationMapPicker({ value, onChange, className }: LocationMapPic
 
   const [marker, setMarker] = useState<{ lat: number; lng: number } | undefined>(value);
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (value) setMarker(value);
   }, [value]);
@@ -74,21 +80,27 @@ export function LocationMapPicker({ value, onChange, className }: LocationMapPic
       )}
       data-testid="location-map-picker"
     >
-      <MapContainer
-        center={initialCenter}
-        zoom={12}
-        scrollWheelZoom={false}
-        style={{ height: '100%', width: '100%' }}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapClickHandler onPick={handlePick} />
-        {marker ? (
-          <Marker position={[marker.lat, marker.lng]} icon={markerIcon} />
-        ) : null}
-      </MapContainer>
+      {mounted ? (
+        <MapContainer
+          center={initialCenter}
+          zoom={12}
+          scrollWheelZoom={false}
+          style={{ height: '100%', width: '100%' }}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <MapClickHandler onPick={handlePick} />
+          {marker ? (
+            <Marker position={[marker.lat, marker.lng]} icon={markerIcon} />
+          ) : null}
+        </MapContainer>
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-muted/30 text-sm text-muted-foreground">
+          Memuat peta…
+        </div>
+      )}
     </div>
   );
 }

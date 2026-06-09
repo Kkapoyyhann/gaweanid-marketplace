@@ -82,20 +82,24 @@ export default async function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+      <header className="mb-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
+          <span className="w-5 h-[2px] bg-terracotta inline-block" />
           Profil Saya
+        </p>
+        <h1 className="font-serif text-ink text-3xl md:text-4xl mb-2">
+          Identitas <span className="brush text-ink">Pribadi</span>
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[clamp(0.9rem,1.1vw,1rem)] font-medium text-ink-soft">
           Perbarui informasi akun dan profil layanan Anda.
         </p>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Informasi Profil</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="bg-paper border-2 border-ink shadow-thick p-6 sm:p-8">
+        <div className="mb-6 border-b-2 border-ink pb-4">
+          <h2 className="font-serif text-2xl font-bold text-ink">Informasi Profil</h2>
+        </div>
+        <div>
           <ProfileEditForm
             profile={profile}
             workerProfile={workerProfile}
@@ -103,8 +107,8 @@ export default async function ProfilePage() {
             workerLocation={workerLocation}
             categories={categories}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {profile.role === 'WORKER' ? <WorkerVerificationPanel /> : null}
     </div>

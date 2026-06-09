@@ -185,20 +185,29 @@ export default async function JobsListingPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
-          <p className="text-sm text-muted-foreground">{subheading}</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
+            <span className="w-5 h-[2px] bg-jade inline-block" />
+            {isWorker ? 'Cari Pekerjaan' : 'Pekerjaan Saya'}
+          </p>
+          <h1 className="font-serif text-ink text-3xl md:text-4xl mb-2">
+            {isWorker ? 'Eksplorasi ' : 'Daftar '}
+            <span className="brush text-ink">{isWorker ? 'Peluang' : 'Pekerjaan'}</span>
+          </h1>
+          <p className="text-[clamp(0.9rem,1.1vw,1rem)] font-medium text-ink-soft">
+            {subheading}
+          </p>
         </div>
         {!isWorker ? (
-          <Link href="/jobs/new" className={buttonVariants()}>
-            Posting Pekerjaan
+          <Link href="/jobs/new" className="inline-flex items-center gap-2 bg-terracotta text-cream border-2 border-ink px-6 py-3 font-bold text-sm shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 transition-all self-start sm:self-auto whitespace-nowrap">
+            + Posting Pekerjaan
           </Link>
         ) : null}
       </header>
 
-      <Card>
-        <CardContent className="space-y-4 py-4">
+      <div className="bg-paper-2 border-2 border-ink shadow-thick p-6 mb-8">
+        <div className="space-y-4">
           <form
             method="get"
             action="/jobs"
@@ -288,8 +297,8 @@ export default async function JobsListingPage({
               })}
             </fieldset>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {error ? (
         <div
@@ -301,17 +310,16 @@ export default async function JobsListingPage({
       ) : null}
 
       {jobs.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <p className="text-base font-semibold text-foreground">{emptyMessage}</p>
-            <p className="text-sm text-muted-foreground">{emptyHint}</p>
-            {!isWorker ? (
-              <Link href="/jobs/new" className={buttonVariants()}>
-                Posting Pekerjaan
-              </Link>
-            ) : null}
-          </CardContent>
-        </Card>
+        <div className="bg-paper border-2 border-dashed border-ink/30 p-12 text-center mb-8">
+          <p className="font-serif italic text-2xl text-ink-soft mb-2">{emptyMessage}</p>
+          <div className="w-12 h-[2px] bg-ink/20 mx-auto my-4" />
+          <p className="text-sm font-medium text-ink-soft mb-6">{emptyHint}</p>
+          {!isWorker ? (
+            <Link href="/jobs/new" className="inline-flex items-center gap-2 bg-terracotta text-cream border-2 border-ink px-6 py-2.5 font-bold text-sm shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 transition-all">
+              + Posting Pekerjaan
+            </Link>
+          ) : null}
+        </div>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

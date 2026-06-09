@@ -66,26 +66,41 @@ export default async function NewJobPage({
   )?.id;
 
   return (
-    <div className="space-y-10">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b-2 border-ink pb-6">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-ink-soft mb-1 flex items-center gap-2">
-            <span className="w-5 h-[2px] bg-terracotta inline-block" />
-            Posting Pekerjaan
-          </p>
-          <h1 className="font-serif text-ink mb-1">
-            Buat Pekerjaan <span className="brush text-ink">Baru</span>
-          </h1>
-          <p className="text-sm font-medium text-ink-soft">
-            Jelaskan kebutuhan Anda agar pekerja yang tepat bisa membantu.
-          </p>
+    <div className="space-y-12">
+      <header className="relative mt-6">
+        <div className="bg-indigo border-2 border-ink shadow-thick rounded-[18px] px-6 py-8 sm:px-10 sm:py-10 relative z-30 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          {/* Scalloped top border (covers top border line) */}
+          <div 
+            className="absolute left-0 right-0 -top-[1px] h-[18px] -translate-y-full z-20"
+            style={{
+              backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 18' preserveAspectRatio='none'><path d='M0 0 Q10 18 20 0 T40 0 V18 H0 Z' fill='%231F3A8A'/></svg>\")",
+              backgroundRepeat: 'repeat-x',
+              backgroundSize: '40px 18px'
+            }}
+          />
+          
+          <div className="relative z-10">
+            <p className="text-xs font-bold uppercase tracking-widest text-saffron mb-3 flex items-center gap-2">
+              <span className="w-6 h-[3px] bg-saffron inline-block" />
+              Posting Pekerjaan
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl font-bold mb-3 leading-tight text-cream">
+              Buat Pekerjaan Baru
+            </h1>
+            <p className="text-sm font-medium text-cream/90 max-w-md">
+              Jelaskan kebutuhan Anda agar pekerja yang tepat bisa membantu.
+            </p>
+          </div>
+          
+          <div className="relative z-10 self-start sm:self-auto mt-2 sm:mt-0">
+            <Link
+              href="/jobs"
+              className="inline-flex items-center gap-2 bg-paper text-ink border-2 border-ink px-8 py-3.5 font-bold text-xs uppercase tracking-wider shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 transition-all"
+            >
+              Batal
+            </Link>
+          </div>
         </div>
-        <Link
-          href="/jobs"
-          className="inline-flex items-center gap-2 bg-transparent text-ink border-2 border-ink px-6 py-2.5 font-bold text-xs uppercase tracking-wider shadow-thin hover:shadow-mid hover:-translate-y-0.5 transition-all self-start sm:self-auto"
-        >
-          Batal
-        </Link>
       </header>
 
       {categories.length === 0 ? (

@@ -63,8 +63,8 @@ export function JobCard({ job, href, className }: JobCardProps) {
     <article
       data-testid="job-card"
       className={cn(
-        'flex flex-col gap-3 rounded-none border-2 border-ink bg-paper p-5 transition-all shadow-thin',
-        href && 'hover:shadow-mid hover:-translate-y-0.5 hover:bg-paper-2/20',
+        'flex flex-col gap-3 rounded-none border-2 border-ink bg-paper p-5 transition-transform shadow-thick group',
+        href && 'hover:-translate-y-1 hover:bg-paper-2',
         className
       )}
     >

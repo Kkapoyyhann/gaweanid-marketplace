@@ -2,10 +2,11 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { buildCategoryJobHref } from '@/lib/routes';
 import { SiteHeader, SiteFooter, CtaLink } from './_components/site-header-footer';
+import { AnimatedBackground } from './(auth)/animated-bg';
 
 import {
   CalendarIcon,
@@ -17,6 +18,10 @@ import {
   SparklesIcon,
   MapPinIcon,
   CompassIcon,
+  ShieldIcon,
+  HelpCircleIcon,
+  ChevronDownIcon,
+  HammerIcon,
 } from './_components/landing-icons';
 
 const CLIENT_SIGNUP_HREF = '/daftar?role=CLIENT&next=/jobs/new';
@@ -72,22 +77,28 @@ export default function HomePage() {
       style={{
         backgroundImage: [
           'radial-gradient(circle at 1px 1px, rgba(42, 27, 18, 0.10) 1px, transparent 0)',
-          'radial-gradient(ellipse at 90% 0%, rgba(242, 162, 60, 0.18), transparent 38%)',
-          'radial-gradient(ellipse at 0% 100%, rgba(31, 58, 138, 0.08), transparent 42%)'
+          'radial-gradient(ellipse at 85% 5%, rgba(242, 162, 60, 0.25), transparent 45%)', // Saffron
+          'radial-gradient(ellipse at 15% 95%, rgba(31, 58, 138, 0.15), transparent 50%)', // Indigo
+          'radial-gradient(ellipse at 70% 60%, rgba(209, 75, 44, 0.10), transparent 40%)', // Terracotta
+          'radial-gradient(ellipse at 20% 30%, rgba(52, 211, 153, 0.08), transparent 40%)' // Jade
         ].join(', '),
-        backgroundSize: '22px 22px, auto, auto',
-        backgroundAttachment: 'fixed, scroll, scroll'
+        backgroundSize: '22px 22px, auto, auto, auto, auto',
+        backgroundAttachment: 'fixed, fixed, fixed, fixed, fixed'
       }}
     >
       <SiteHeader />
       <main className="flex-1 w-full relative z-10" style={{ padding: '0 clamp(1.25rem, 4vw, 4rem)' }}>
         <Hero />
+        <AbstractArtSection />
         <CategoryBento />
         <MetricsStrip />
+        <GuaranteeSection />
         <FeaturedWorkers />
+        <WorkerAcquisitionSection />
         <HowItWorksStickers />
         <UserGuideSection />
         <TestimonialsBlocky />
+        <FAQSection />
         <MuseumFooterStrip />
       </main>
       <SiteFooter />
@@ -208,12 +219,8 @@ function CategoryBento() {
             <Link
               key={cat.slug}
               href={buildCategoryJobHref(cat.slug)}
-              className={`${cat.bgColor} ${cat.textColor} relative overflow-hidden flex flex-col py-9 px-7 border-2 border-ink rounded-[18px] shadow-thick hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-mid transition-all cursor-pointer`}
+              className={`group ${cat.bgColor} ${cat.textColor} relative flex flex-col py-9 px-7 border-2 border-ink rounded-[18px] shadow-thick hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-mid transition-all cursor-pointer`}
             >
-              {/* Background Illustration Image */}
-              <div className="absolute inset-0">
-                <img src={cat.image} alt="" className="w-full h-full object-cover opacity-15" />
-              </div>
               
               <div className="relative z-10 flex-1 flex flex-col items-start text-left">
                 <span className={`flex items-center justify-center rounded-full ${cat.iconBg} ${cat.iconColor} border-2 border-ink shadow-thin w-12 h-12 mb-5 rotate-6`}>
@@ -541,6 +548,209 @@ function UserGuideSection() {
              {/* Bookmark ribbon */}
              <div className="absolute -top-1 right-6 w-8 h-12 bg-saffron border-x-2 border-b-2 border-ink" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}></div>
            </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GuaranteeSection() {
+  return (
+    <section className="py-24 border-t-2 border-dashed border-ink/20 mt-12 relative z-20">
+      <div className="mb-16">
+        <div className="inline-flex items-center gap-2 bg-saffron text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 -rotate-1">
+          <ShieldIcon className="w-4 h-4" />
+          Aman & Terpercaya
+        </div>
+        <h2 className="font-serif text-ink text-4xl md:text-5xl">
+          Ketenangan Pikiran <span className="brush text-ink">Anda</span>,<br />
+          Prioritas Kami.
+        </h2>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-8">
+        <div className="bg-paper border-2 border-ink p-8 shadow-thick relative rotate-1 hover:rotate-0 transition-transform">
+          <div className="absolute -top-6 -left-4 w-12 h-12 bg-jade border-2 border-ink rounded-full flex items-center justify-center shadow-thin -rotate-12">
+            <CheckCircleIcon className="w-6 h-6 text-cream" />
+          </div>
+          <h3 className="font-serif font-bold text-2xl text-ink mb-3 mt-4">Mitra Terverifikasi KTP</h3>
+          <p className="font-medium text-ink-soft text-lg leading-relaxed">
+            Semua pekerja yang bergabung telah melewati proses verifikasi identitas (KTP) dan latar belakang yang ketat.
+          </p>
+        </div>
+
+        <div className="bg-paper-2 border-2 border-ink p-8 shadow-thick relative -rotate-1 hover:rotate-0 transition-transform">
+          <div className="absolute -top-6 -left-4 w-12 h-12 bg-terracotta border-2 border-ink rounded-full flex items-center justify-center shadow-thin rotate-6">
+            <ShieldIcon className="w-6 h-6 text-cream" />
+          </div>
+          <h3 className="font-serif font-bold text-2xl text-ink mb-3 mt-4">Garansi Pengerjaan</h3>
+          <p className="font-medium text-ink-soft text-lg leading-relaxed">
+            Pekerjaan tidak sesuai ekspektasi? Kami memberikan garansi pengerjaan ulang atau kompensasi untuk memastikan kepuasan Anda.
+          </p>
+        </div>
+
+        <div className="bg-paper border-2 border-ink p-8 shadow-thick relative rotate-2 hover:rotate-0 transition-transform">
+          <div className="absolute -top-6 -left-4 w-12 h-12 bg-indigo border-2 border-ink rounded-full flex items-center justify-center shadow-thin -rotate-6">
+            <SparklesIcon className="w-6 h-6 text-cream" />
+          </div>
+          <h3 className="font-serif font-bold text-2xl text-ink mb-3 mt-4">Pembayaran Aman</h3>
+          <p className="font-medium text-ink-soft text-lg leading-relaxed">
+            Dana ditahan secara aman di sistem kami dan baru akan diteruskan ke pekerja setelah Anda menyetujui bahwa pekerjaan telah selesai.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WorkerAcquisitionSection() {
+  return (
+    <section className="py-24 border-t-2 border-dashed border-ink/20 mt-12 relative z-20">
+      <div className="bg-jade border-2 border-ink shadow-thick rounded-[18px] px-8 py-12 md:py-16 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8 md:gap-16 rotate-1">
+        
+        {/* Background Decorative Pattern */}
+        <div className="absolute inset-0 opacity-10 pointer-events-none"
+             style={{
+               backgroundImage: 'linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000), linear-gradient(45deg, #000 25%, transparent 25%, transparent 75%, #000 75%, #000)',
+               backgroundSize: '40px 40px',
+               backgroundPosition: '0 0, 20px 20px'
+             }}>
+        </div>
+
+        <div className="relative z-10 md:w-1/2">
+          <div className="inline-flex items-center gap-2 bg-saffron text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-6 -rotate-2">
+            <StarIcon className="w-4 h-4" />
+            Untuk Pekerja Ahli
+          </div>
+          <h2 className="font-serif text-4xl md:text-5xl text-cream mb-6 leading-tight">
+            Punya Keahlian? <span className="text-saffron">Waktunya Tambah Penghasilan.</span>
+          </h2>
+          <p className="text-cream/90 text-lg font-medium leading-relaxed mb-8 max-w-lg">
+            Bergabunglah dengan ribuan mitra GaweanID lainnya. Atur jadwal Anda sendiri, pilih pekerjaan yang sesuai, dan dapatkan bayaran tepat waktu tanpa potongan besar.
+          </p>
+          <CtaLink href={WORKER_SIGNUP_HREF} variant="outline" className="bg-cream text-ink border-2 border-ink hover:bg-saffron hover:shadow-[4px_4px_0_var(--ink)]">
+            Gabung Jadi Mitra Sekarang
+          </CtaLink>
+        </div>
+
+        <div className="relative z-10 w-full md:w-1/2 flex justify-center md:justify-end">
+           <div className="relative w-full max-w-[360px] aspect-square bg-paper border-2 border-ink p-2 shadow-[8px_8px_0_var(--ink)] -rotate-3">
+             <div className="w-full h-full border-2 border-dashed border-ink flex flex-col items-center justify-center p-6 text-center bg-paper-2">
+               <div className="w-20 h-20 bg-terracotta border-2 border-ink rounded-full flex items-center justify-center mb-4 shadow-thin rotate-6">
+                 <HammerIcon className="w-10 h-10 text-cream" />
+               </div>
+               <h3 className="font-serif font-bold text-2xl text-ink mb-2">Fleksibilitas Penuh</h3>
+               <p className="font-medium text-ink-soft">Kerja kapan saja, libur kapan saja. Anda adalah bos untuk diri sendiri.</p>
+             </div>
+           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const FAQ_ITEMS = [
+  {
+    question: 'Bagaimana cara mencari pekerja di GaweanID?',
+    answer: 'Cukup pilih kategori jasa yang Anda butuhkan, lihat daftar mitra yang tersedia beserta rating mereka, lalu ajukan pekerjaan. Mitra akan segera merespons permintaan Anda.'
+  },
+  {
+    question: 'Apakah pekerja membawa peralatannya sendiri?',
+    answer: 'Ya, mayoritas pekerja akan membawa alat standar mereka. Namun untuk material (seperti cat, sparepart AC, dll) biasanya disediakan oleh klien atau bisa dibeli oleh pekerja dengan biaya yang disepakati.'
+  },
+  {
+    question: 'Bagaimana sistem pembayaran di GaweanID?',
+    answer: 'Pembayaran dilakukan melalui platform GaweanID (transfer bank, e-wallet). Dana akan ditahan dengan aman oleh sistem dan baru diteruskan ke pekerja setelah Anda menyatakan pekerjaan selesai dan sesuai.'
+  },
+  {
+    question: 'Apakah saya dikenakan biaya tambahan?',
+    answer: 'GaweanID hanya mengenakan biaya platform sebesar 10% untuk biaya operasional dan pemeliharaan sistem. Tidak ada biaya tersembunyi lainnya.'
+  },
+  {
+    question: 'Bagaimana jika pekerja tidak datang atau membatalkan pesanan?',
+    answer: 'Jika mitra membatalkan pesanan, dana Anda akan dikembalikan 100%. Tim support kami juga siap membantu mencarikan pekerja pengganti secepat mungkin.'
+  }
+];
+
+function FAQSection() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <section className="py-24 border-t-2 border-dashed border-ink/20 mt-12 relative z-20">
+      <div className="flex flex-col md:flex-row gap-16 items-start">
+        <div className="md:w-1/3 sticky top-32">
+          <div className="inline-flex items-center gap-2 bg-rose text-ink font-bold text-xs tracking-widest uppercase px-4 py-2 border-2 border-ink rounded-full shadow-thin mb-4 rotate-1">
+            <HelpCircleIcon className="w-4 h-4" />
+            Tanya Jawab
+          </div>
+          <h2 className="font-serif text-ink text-4xl md:text-5xl">
+            Sering <br/><span className="brush text-ink">Ditanyakan</span>
+          </h2>
+          <p className="mt-6 text-lg font-medium text-ink-soft leading-relaxed">
+            Masih ragu? Temukan jawaban untuk pertanyaan umum tentang layanan kami.
+          </p>
+        </div>
+        
+        <div className="md:w-2/3 flex flex-col gap-4">
+          {FAQ_ITEMS.map((item, i) => {
+            const isOpen = openIndex === i;
+            return (
+              <div 
+                key={i} 
+                className={`bg-paper border-2 border-ink transition-all ${isOpen ? 'shadow-thick -translate-y-1' : 'shadow-thin hover:shadow-mid hover:-translate-y-0.5'}`}
+              >
+                <button 
+                  onClick={() => setOpenIndex(isOpen ? null : i)}
+                  className="w-full flex items-center justify-between p-6 text-left"
+                >
+                  <span className="font-serif font-bold text-xl text-ink pr-8">{item.question}</span>
+                  <div className={`w-10 h-10 shrink-0 bg-saffron border-2 border-ink rounded-full flex items-center justify-center transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+                    <ChevronDownIcon className="w-5 h-5 text-ink" />
+                  </div>
+                </button>
+                
+                <div 
+                  className={`overflow-hidden transition-all duration-300 ${isOpen ? 'max-h-96 border-t-2 border-ink' : 'max-h-0'}`}
+                >
+                  <div className="p-6 bg-paper-2">
+                    <p className="text-lg font-medium text-ink-soft leading-relaxed">
+                      {item.answer}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AbstractArtSection() {
+  return (
+    <section 
+      className="relative w-screen overflow-hidden border-y-[3px] border-ink bg-terracotta my-12 md:my-24"
+      style={{ 
+        marginLeft: 'calc(50% - 50vw)', 
+        marginRight: 'calc(50% - 50vw)',
+        minHeight: 'clamp(28rem, 40vw, 36rem)' 
+      }}
+    >
+      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none z-10"></div>
+      
+      {/* Animated transitioning SVG background from auth layout */}
+      <AnimatedBackground />
+      
+      {/* Text overlay (minimized version of the auth box) */}
+      <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none px-4">
+        <div className="bg-cream border-[3px] border-ink p-6 md:p-8 shadow-[8px_8px_0_var(--ink)] max-w-md w-full pointer-events-auto">
+          <h2 className="font-serif font-black text-4xl md:text-5xl text-ink uppercase tracking-tight mb-3">
+            GAWEAN<span className="text-terracotta">ID</span>
+          </h2>
+          <p className="font-medium text-base md:text-lg text-ink-soft leading-relaxed">
+            Platform untuk menemukan talenta terbaik dan mewujudkan proyek impian Anda.
+          </p>
         </div>
       </div>
     </section>

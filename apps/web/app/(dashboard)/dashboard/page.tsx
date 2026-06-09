@@ -150,30 +150,27 @@ export default async function ClientDashboardPage() {
 
       {/* ── Bento stat tiles ── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="relative bg-paper border-2 border-ink shadow-thick -rotate-1 hover:rotate-0 transition-transform overflow-hidden">
-          <div className="h-2 bg-saffron w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Aktif</p>
+        <div className="relative bg-saffron border-2 border-ink shadow-thick overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink/70 mb-4">Pekerjaan Aktif</p>
             <p className="font-serif text-5xl text-ink leading-none" data-testid="active-jobs-count">{activeCount}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">Sedang dikerjakan atau menunggu pekerja</p>
+            <p className="mt-3 text-xs font-medium text-ink/80">Sedang dikerjakan atau menunggu pekerja</p>
           </div>
         </div>
 
-        <div className="relative bg-paper border-2 border-ink shadow-thick hover:-rotate-1 transition-transform overflow-hidden">
-          <div className="h-2 bg-jade w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Selesai</p>
-            <p className="font-serif text-5xl text-ink leading-none" data-testid="completed-jobs-count">{completedCount}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">Riwayat pekerjaan yang sudah rampung</p>
+        <div className="relative bg-jade border-2 border-ink shadow-thick overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-cream/70 mb-4">Pekerjaan Selesai</p>
+            <p className="font-serif text-5xl text-cream leading-none" data-testid="completed-jobs-count">{completedCount}</p>
+            <p className="mt-3 text-xs font-medium text-cream/80">Riwayat pekerjaan yang sudah rampung</p>
           </div>
         </div>
 
-        <div className="relative bg-paper border-2 border-ink shadow-thick rotate-1 hover:rotate-0 transition-transform overflow-hidden">
-          <div className="h-2 bg-terracotta w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Total Pengeluaran</p>
-            <p className="font-serif text-3xl text-ink leading-none" data-testid="total-spend">{formatIDR(totalSpend)}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">Estimasi dari pekerjaan yang selesai</p>
+        <div className="relative bg-terracotta border-2 border-ink shadow-thick overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-cream/70 mb-4">Total Pengeluaran</p>
+            <p className="font-serif text-3xl text-cream leading-none" data-testid="total-spend">{formatIDR(totalSpend)}</p>
+            <p className="mt-3 text-xs font-medium text-cream/80">Estimasi dari pekerjaan yang selesai</p>
           </div>
         </div>
       </section>
@@ -206,29 +203,30 @@ export default async function ClientDashboardPage() {
               </Link>
             </div>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-4">
               {recentJobs.map((job) => (
                 <li key={job.id} data-testid="recent-job-item">
                   <Link
                     href={`/pekerjaan/${job.id}`}
-                    className="flex items-stretch border-2 border-ink bg-paper shadow-thin hover:shadow-mid hover:-translate-y-0.5 transition-all group"
+                    className="flex items-stretch border-2 border-ink bg-paper shadow-thick hover:-translate-y-1 hover:shadow-mid transition-all group"
                   >
-                    <div className={`w-2 shrink-0 ${STATUS_STRIPE[job.status] ?? 'bg-paper-2'}`} />
-                    <div className="flex-1 p-4">
+                    <div className={`w-12 shrink-0 border-r-2 border-ink flex items-center justify-center ${STATUS_STRIPE[job.status] ?? 'bg-paper-2'}`}>
+                      <span className="font-serif font-black text-2xl opacity-40">{job.status === 'completed' || job.status === 'reviewed' ? '✓' : '●'}</span>
+                    </div>
+                    <div className="flex-1 p-5">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="font-bold text-ink text-sm leading-snug">{job.title}</p>
-                        <span className={`shrink-0 text-[0.6rem] font-bold uppercase tracking-widest px-2 py-0.5 border border-ink ${STATUS_COLORS[job.status] ?? 'bg-paper-2 text-ink'}`}>
+                        <p className="font-bold text-ink text-base leading-snug group-hover:text-terracotta transition-colors">{job.title}</p>
+                        <span className={`shrink-0 text-[0.6rem] font-bold uppercase tracking-widest px-2 py-0.5 border-2 border-ink shadow-thin ${STATUS_COLORS[job.status] ?? 'bg-paper-2 text-ink'}`}>
                           {STATUS_LABELS[job.status] ?? job.status}
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center gap-3 text-xs text-ink-soft font-medium">
+                      <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-ink-soft font-medium">
                         {job.category_name && (
-                          <span className="bg-paper-2 border border-ink/30 px-2 py-0.5">{job.category_name}</span>
+                          <span className="bg-paper-2 border-2 border-ink px-2 py-0.5 font-bold text-ink">{job.category_name}</span>
                         )}
                         {job.address_text && <span>📍 {job.address_text}</span>}
                       </div>
                     </div>
-                    <div className="flex items-center pr-4 text-ink-soft group-hover:text-terracotta transition-colors text-sm">→</div>
                   </Link>
                 </li>
               ))}
@@ -250,24 +248,26 @@ export default async function ClientDashboardPage() {
               <p className="font-serif italic text-ink-soft">Belum ada pekerja tersedia.</p>
             </div>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-4">
               {nearbyWorkers.map((worker) => (
                 <li key={worker.user_id}>
                   <Link
                     href={`/workers/${worker.user_id}`}
-                    className="flex items-center gap-3 border-2 border-ink bg-paper p-3 shadow-thin hover:shadow-mid hover:-translate-y-0.5 transition-all group"
+                    className="flex items-center gap-4 border-2 border-ink bg-paper-2 p-4 shadow-thick hover:-translate-y-1 hover:shadow-mid transition-all group"
                   >
-                    <div className="w-10 h-10 shrink-0 border-2 border-ink bg-paper-2 flex items-center justify-center font-serif font-bold text-ink text-lg">
+                    <div className="w-14 h-14 shrink-0 border-2 border-ink bg-indigo text-cream flex items-center justify-center font-serif font-black text-2xl shadow-thin -rotate-3 group-hover:rotate-0 transition-transform">
                       {worker.full_name?.charAt(0)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold text-sm text-ink truncate">{worker.full_name}</p>
-                      <div className="mt-0.5 flex items-center gap-1.5">
+                      <p className="font-bold text-base text-ink truncate">{worker.full_name}</p>
+                      <div className="mt-1 flex items-center gap-1.5">
                         <RatingStars rating={worker.rating_avg ?? 0} />
-                        <span className="text-xs text-ink-soft">{worker.rating_count} ulasan</span>
+                        <span className="text-xs font-bold text-ink-soft bg-paper border border-ink px-1.5">{worker.rating_count} ulasan</span>
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-terracotta group-hover:underline shrink-0">Lihat →</span>
+                    <div className="shrink-0 w-10 h-10 border-2 border-ink rounded-full flex items-center justify-center bg-paper group-hover:bg-terracotta group-hover:text-cream transition-colors shadow-thin">
+                      <span className="font-bold">→</span>
+                    </div>
                   </Link>
                 </li>
               ))}

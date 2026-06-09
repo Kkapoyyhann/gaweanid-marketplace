@@ -8,11 +8,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-terracotta text-cream shadow-mid hover:shadow-thin hover:translate-y-[2px] hover:translate-x-[2px]',
-        accent: 'bg-saffron text-ink shadow-mid hover:shadow-thin hover:translate-y-[2px] hover:translate-x-[2px]',
-        outline: 'bg-transparent text-ink shadow-thin hover:bg-paper-2 hover:shadow-mid hover:-translate-y-[2px]',
+        default: 'bg-terracotta text-cream shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:shadow-none active:translate-y-1 active:translate-x-1',
+        accent: 'bg-saffron text-ink shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:shadow-none active:translate-y-1 active:translate-x-1',
+        outline: 'bg-paper text-ink shadow-mid hover:bg-paper-2 hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:shadow-none active:translate-y-1 active:translate-x-1',
         ghost: 'border-transparent bg-transparent hover:bg-paper-2 shadow-none',
-        destructive: 'bg-rose text-ink shadow-mid hover:shadow-thin hover:translate-y-[2px] hover:translate-x-[2px]',
+        destructive: 'bg-rose text-ink shadow-mid hover:shadow-none hover:translate-y-1 hover:translate-x-1 active:shadow-none active:translate-y-1 active:translate-x-1',
         link: 'border-transparent text-terracotta underline-offset-4 hover:underline shadow-none bg-transparent',
       },
       size: {

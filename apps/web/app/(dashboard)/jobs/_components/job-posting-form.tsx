@@ -188,12 +188,23 @@ export function JobPostingForm({ categories, initialCategoryId }: JobPostingForm
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      <Card>
-        <CardHeader>
-          <CardTitle>Detail pekerjaan</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-12 relative" noValidate>
+      {/* Decorative dashed line connecting steps behind the form */}
+      <div className="absolute top-10 bottom-10 left-8 md:left-12 w-1 border-l-4 border-dashed border-ink/20 -z-10 hidden sm:block"></div>
+
+      <div className="border-2 border-ink shadow-thick bg-paper rounded-xl overflow-hidden relative">
+        <div className="bg-jade border-b-2 border-ink px-6 py-5 flex items-center gap-4 relative overflow-hidden">
+          {/* Abstract background shape */}
+          <div className="absolute top-0 right-0 translate-x-4 -translate-y-4 opacity-30">
+            <svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="20" width="60" height="60" stroke="currentColor" strokeWidth="4" className="text-ink" />
+              <rect x="30" y="30" width="60" height="60" fill="currentColor" className="text-ink" />
+            </svg>
+          </div>
+          <span className="shrink-0 w-10 h-10 rounded-full border-2 border-ink bg-paper flex items-center justify-center font-bold text-ink text-lg shadow-thin z-10">1</span>
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink z-10 leading-none translate-y-[2px] sm:translate-y-1">Detail Pekerjaan</h2>
+        </div>
+        <div className="p-6 sm:p-8 space-y-6">
           <div className="space-y-1.5">
             <label htmlFor="title" className="text-sm font-medium text-foreground">
               Judul pekerjaan
@@ -270,14 +281,22 @@ export function JobPostingForm({ categories, initialCategoryId }: JobPostingForm
               </p>
             ) : null}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Lokasi</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div className="border-2 border-ink shadow-thick bg-paper rounded-xl overflow-hidden relative">
+        <div className="bg-saffron border-b-2 border-ink px-6 py-5 flex items-center gap-4 relative overflow-hidden">
+          {/* Abstract background shape */}
+          <div className="absolute -bottom-6 right-10 opacity-30">
+            <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M40 0L80 40L40 80L0 40L40 0Z" stroke="currentColor" strokeWidth="4" className="text-ink" />
+              <path d="M40 10L70 40L40 70L10 40L40 10Z" fill="currentColor" className="text-ink" />
+            </svg>
+          </div>
+          <span className="shrink-0 w-10 h-10 rounded-full border-2 border-ink bg-paper flex items-center justify-center font-bold text-ink text-lg shadow-thin z-10">2</span>
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink z-10 leading-none translate-y-[2px] sm:translate-y-1">Lokasi</h2>
+        </div>
+        <div className="p-6 sm:p-8 space-y-5">
           <p className="text-sm text-muted-foreground">
             Klik pada peta untuk menentukan lokasi pekerjaan.
           </p>
@@ -309,14 +328,22 @@ export function JobPostingForm({ categories, initialCategoryId }: JobPostingForm
               maxLength={300}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Budget &amp; urgensi</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
+      <div className="border-2 border-ink shadow-thick bg-paper rounded-xl overflow-hidden relative">
+        <div className="bg-rose border-b-2 border-ink px-6 py-5 flex items-center gap-4 relative overflow-hidden">
+          {/* Abstract background shape */}
+          <div className="absolute top-1/2 -translate-y-1/2 right-4 opacity-30">
+             <svg width="60" height="60" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+               <circle cx="30" cy="30" r="28" stroke="currentColor" strokeWidth="4" strokeDasharray="8 8" className="text-ink" />
+               <circle cx="30" cy="30" r="14" fill="currentColor" className="text-ink" />
+             </svg>
+          </div>
+          <span className="shrink-0 w-10 h-10 rounded-full border-2 border-ink bg-paper flex items-center justify-center font-bold text-ink text-lg shadow-thin z-10">3</span>
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-ink z-10 leading-none translate-y-[2px] sm:translate-y-1">Budget &amp; Urgensi</h2>
+        </div>
+        <div className="p-6 sm:p-8 space-y-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="budget_min" className="text-sm font-medium text-foreground">
@@ -400,8 +427,8 @@ export function JobPostingForm({ categories, initialCategoryId }: JobPostingForm
               * {URGENCY_OPTIONS[urgencyIndex]?.description}
             </p>
           </fieldset>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {submitError ? (
         <div
@@ -412,10 +439,14 @@ export function JobPostingForm({ categories, initialCategoryId }: JobPostingForm
         </div>
       ) : null}
 
-      <div className="flex items-center justify-end gap-3 pt-2">
-        <Button type="submit" disabled={submitting}>
-          {submitting ? 'Memposting…' : 'Posting Pekerjaan'}
-        </Button>
+      <div className="flex items-center justify-end gap-3 pt-6 pb-12">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex items-center justify-center bg-terracotta text-cream border-2 border-ink px-8 py-3.5 font-bold text-sm uppercase tracking-wider shadow-mid hover:shadow-thin hover:translate-y-1 hover:translate-x-1 transition-all disabled:opacity-70 disabled:pointer-events-none"
+        >
+          {submitting ? 'Memposting…' : '+ Posting Pekerjaan'}
+        </button>
       </div>
     </form>
   );

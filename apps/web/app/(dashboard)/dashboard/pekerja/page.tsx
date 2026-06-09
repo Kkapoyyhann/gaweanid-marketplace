@@ -100,34 +100,31 @@ export default async function WorkerDashboardPage() {
 
       {/* ── Bento stat tiles ── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="relative bg-paper border-2 border-ink shadow-thick -rotate-1 hover:rotate-0 transition-transform overflow-hidden">
-          <div className="h-2 bg-jade w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Aktif</p>
-            <p className="font-serif text-5xl text-ink leading-none">{active.length}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">Sedang berjalan saat ini</p>
+        <div className="relative bg-jade border-2 border-ink shadow-thick overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-cream/70 mb-4">Pekerjaan Aktif</p>
+            <p className="font-serif text-5xl text-cream leading-none">{active.length}</p>
+            <p className="mt-3 text-xs font-medium text-cream/80">Sedang berjalan saat ini</p>
           </div>
         </div>
 
-        <div className="relative bg-paper border-2 border-ink shadow-thick hover:-rotate-1 transition-transform overflow-hidden">
-          <div className="h-2 bg-saffron w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Rating Kamu</p>
+        <div className="relative bg-saffron border-2 border-ink shadow-thick hover:-rotate-1 transition-transform overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink/70 mb-4">Rating Kamu</p>
             <p className="font-serif text-5xl text-ink leading-none">
               {workerProfile?.rating_avg?.toFixed(1) ?? '—'}
             </p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">
+            <p className="mt-3 text-xs font-medium text-ink/80">
               Dari {workerProfile?.rating_count ?? 0} ulasan pelanggan
             </p>
           </div>
         </div>
 
-        <div className="relative bg-paper border-2 border-ink shadow-thick rotate-1 hover:rotate-0 transition-transform overflow-hidden">
-          <div className="h-2 bg-terracotta w-full" />
-          <div className="p-5">
-            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-ink-soft mb-3">Pekerjaan Selesai</p>
-            <p className="font-serif text-5xl text-ink leading-none">{history.filter(j => ['completed','reviewed'].includes(j.status)).length}</p>
-            <p className="mt-2 text-xs font-medium text-ink-soft">Total riwayat yang rampung</p>
+        <div className="relative bg-terracotta border-2 border-ink shadow-thick overflow-hidden">
+          <div className="p-6">
+            <p className="text-[0.65rem] font-bold uppercase tracking-widest text-cream/70 mb-4">Pekerjaan Selesai</p>
+            <p className="font-serif text-5xl text-cream leading-none">{history.filter(j => ['completed','reviewed'].includes(j.status)).length}</p>
+            <p className="mt-3 text-xs font-medium text-cream/80">Total riwayat yang rampung</p>
           </div>
         </div>
       </section>
@@ -148,21 +145,31 @@ export default async function WorkerDashboardPage() {
             <p className="text-sm text-ink-soft">Cari pekerjaan baru di bawah ini!</p>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {active.map((job) => (
-              <div key={job.id} data-testid="active-job-card" className="bg-paper border-2 border-ink shadow-mid hover:shadow-thick hover:-translate-y-0.5 transition-all overflow-hidden">
-                <div className={`h-1.5 w-full ${STATUS_STRIPE[job.status] ?? 'bg-paper-2'}`} />
-                <div className="p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-ink text-sm leading-snug">{job.title}</p>
-                    <StatusBadge status={job.status as JobStatusValue} />
+              <div key={job.id} data-testid="active-job-card" className="flex flex-col bg-paper border-2 border-ink shadow-thick hover:-translate-y-1 transition-transform overflow-hidden group relative">
+                <div className={`h-3 w-full border-b-2 border-ink ${STATUS_STRIPE[job.status] ?? 'bg-paper-2'}`} />
+                <div className="p-5 flex-1 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-bold text-ink text-lg leading-snug group-hover:text-terracotta transition-colors">{job.title}</p>
                   </div>
-                  <p className="text-xs font-medium text-ink-soft">{job.client_name ?? 'Klien'}</p>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex">
+                      <StatusBadge status={job.status as JobStatusValue} />
+                    </div>
+                    <p className="text-sm font-medium text-ink-soft flex items-center gap-2">
+                       <span className="w-6 h-6 rounded-full bg-paper-2 border border-ink/30 flex items-center justify-center text-[0.6rem]">👤</span>
+                       {job.client_name ?? 'Klien'}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2 bg-paper-2 border-t-2 border-ink">
                   <Link
                     href={`/pekerjaan/${job.id}`}
-                    className="inline-flex items-center gap-1 border-2 border-ink bg-paper-2 px-4 py-1.5 text-xs font-bold hover:bg-ink hover:text-cream transition-colors"
+                    className="flex w-full items-center justify-between px-5 py-3 text-sm font-bold hover:bg-terracotta hover:text-cream transition-colors"
                   >
-                    Lihat Detail →
+                    <span>Buka Pekerjaan</span>
+                    <span>→</span>
                   </Link>
                 </div>
               </div>
