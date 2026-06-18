@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   '/pengaturan',
   '/jobs',
   '/pekerjaan',
+  '/b2b',
 ];
 
 /** API prefixes that require auth (everything under /api except the allowlist). */
