@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="none"/>
+  <!-- Sparkles -->
+  <circle cx="50" cy="50" r="4" fill="#F2A23C" opacity="0.3"/>
+  <circle cx="150" cy="40" r="3" fill="#F2A23C" opacity="0.25"/>
+  <circle cx="80" cy="80" r="5" fill="#F2A23C" opacity="0.2"/>
+  <circle cx="130" cy="120" r="4" fill="#F2A23C" opacity="0.25"/>
+  <circle cx="60" cy="150" r="3" fill="#F2A23C" opacity="0.2"/>
+  <circle cx="140" cy="160" r="5" fill="#F2A23C" opacity="0.3"/>
+  <!-- Stars -->
+  <polygon points="100,60 103,70 113,70 105,76 108,86 100,80 92,86 95,76 87,70 97,70" fill="#F2A23C" opacity="0.15"/>
+  <!-- Cleaning cloth shape -->
+  <rect x="70" y="100" width="60" height="40" rx="5" fill="#FBF3E2" opacity="0.2" transform="rotate(-10 100 120)"/>
+</svg>

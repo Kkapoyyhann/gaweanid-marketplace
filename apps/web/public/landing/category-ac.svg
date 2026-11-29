@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="none"/>
+  <!-- AC Unit -->
+  <rect x="40" y="60" width="120" height="80" rx="8" fill="#2A1B12" opacity="0.15"/>
+  <rect x="45" y="65" width="110" height="70" rx="6" fill="#FBF3E2"/>
+  <!-- Vents -->
+  <line x1="55" y1="85" x2="145" y2="85" stroke="#2A1B12" stroke-width="2" opacity="0.2"/>
+  <line x1="55" y1="95" x2="145" y2="95" stroke="#2A1B12" stroke-width="2" opacity="0.2"/>
+  <line x1="55" y1="105" x2="145" y2="105" stroke="#2A1B12" stroke-width="2" opacity="0.2"/>
+  <line x1="55" y1="115" x2="145" y2="115" stroke="#2A1B12" stroke-width="2" opacity="0.2"/>
+  <!-- Snowflake -->
+  <circle cx="100" cy="50" r="12" fill="#E9B7B0" opacity="0.3"/>
+  <text x="100" y="55" text-anchor="middle" font-size="16" fill="#2A1B12" opacity="0.2">❄</text>
+</svg>

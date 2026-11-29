@@ -1,0 +1,42 @@
+{
+  "name": "@gaweanid/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./server": "./src/server.ts",
+    "./types": "./src/database.types.ts",
+    "./escrow": "./src/escrow.ts",
+    "./xendit": "./src/xendit.ts",
+    "./org-auth": "./src/org-auth.ts",
+    "./shift-conflicts": "./src/shift-conflicts.ts",
+    "./notifications": "./src/notifications.ts",
+    "./payroll-calculator": "./src/payroll-calculator.ts"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src seed --max-warnings=0",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > src/database.types.ts",
+    "db:seed": "tsx seed/index.ts",
+    "db:seed:test": "tsx seed/test-data.ts",
+    "db:seed:comprehensive": "tsx seed/comprehensive-seed.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "2.47.10"
+  },
+  "devDependencies": {
+    "@gaweanid/config": "workspace:*",
+    "@types/node": "^22.10.2",
+    "eslint": "^8.57.1",
+    "supabase": "^2.2.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

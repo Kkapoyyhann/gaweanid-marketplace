@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 
+ * GaweanID design tokens are now hardcoded in the tailwind preset. 
+ * This file is kept minimal to apply global baseline styles.
+ */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased min-h-[100dvh];
+  }
+}

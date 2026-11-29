@@ -1,0 +1,30 @@
+{
+  "name": "@gaweanid/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.nextjs.json",
+    "tsconfig.react-library.json",
+    "eslint-preset.cjs",
+    "tailwind.config.ts",
+    "theme.ts"
+  ],
+  "exports": {
+    "./tailwind": "./tailwind.config.ts",
+    "./theme": "./theme.ts",
+    "./eslint": "./eslint-preset.cjs",
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.nextjs.json": "./tsconfig.nextjs.json",
+    "./tsconfig.react-library.json": "./tsconfig.react-library.json"
+  },
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2"
+  }
+}

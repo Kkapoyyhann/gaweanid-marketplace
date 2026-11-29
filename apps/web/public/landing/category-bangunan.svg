@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" fill="none"/>
+  <!-- Brick wall pattern -->
+  <rect x="40" y="80" width="40" height="20" rx="2" fill="#D14B2C" opacity="0.15"/>
+  <rect x="90" y="80" width="40" height="20" rx="2" fill="#D14B2C" opacity="0.12"/>
+  <rect x="140" y="80" width="40" height="20" rx="2" fill="#D14B2C" opacity="0.1"/>
+  <rect x="60" y="110" width="40" height="20" rx="2" fill="#D14B2C" opacity="0.12"/>
+  <rect x="110" y="110" width="40" height="20" rx="2" fill="#D14B2C" opacity="0.15"/>
+  <!-- Hammer -->
+  <rect x="95" y="40" width="10" height="60" rx="2" fill="#2A1B12" opacity="0.15"/>
+  <rect x="80" y="40" width="40" height="15" rx="3" fill="#2A1B12" opacity="0.12"/>
+</svg>
