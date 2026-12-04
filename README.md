@@ -154,6 +154,6 @@ pnpm dev --filter=@gaweanid/admin    # http://localhost:3001
 
 ## Credits & Attribution
 
-**GaweanID** was developed collaboratively as a university software engineering team project by **Nagari**, **Farhan (`Kkapoyyhann` / `Imfarhann`)**, and **Vasco**. This repository is a portfolio fork of [`naxgari/GaweanID`](https://github.com/naxgari/GaweanID) preserving full contributor history.
+**GaweanID** was developed collaboratively as a university software engineering team project by **Nagari**, **Farhan (`Kkapoyyhann` / `Imfarhann`)**, and **Vasco**. This public repository preserves the full contributor commit history from the original team repository (`naxgari/GaweanID`).
 
 All Rights Reserved by the GaweanID Team — shared for educational and portfolio review purposes.
